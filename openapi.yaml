@@ -4,7 +4,7 @@
 openapi: 3.1.0
 info:
   title: MCDashboard API
-  version: 1.0.0
+  version: 1.0.1
   description: |
     REST API exposed by the MCDashboard plugin (Spigot, Nukkit, Velocity, BungeeCord). Sensor data is encoded as SenML
     (RFC 8428, `application/senml+json`), authentication uses JWT bearer tokens (RFC 7519/6750).

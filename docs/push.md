@@ -2,7 +2,7 @@
 
 Licensed servers can push notifications to the paired devices of the MCDashboard app, also while the app is closed. The
 server watches alert rules the app asked for and the notification travels through the portal to Google (Android) or Apple
-(iOS). Since 1.1.0.
+(iOS). Since 1.0.1.
 
 - **Opt-in per device and per server.** The app turns it on for one server at a time; nothing is sent to a device that did
   not ask for it.
