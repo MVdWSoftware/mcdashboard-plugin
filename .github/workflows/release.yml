@@ -4,8 +4,8 @@
 # Publishing a version. Pushing a `vX.Y.Z` tag builds the four plugin jars exactly as CI does and attaches them to a
 # GitHub Release, with the version's changelog section as its notes. The version is the one in the poms and the tag only
 # points at the commit, so the build stops when tag and poms disagree: a released jar can never claim a version its
-# source does not carry. Cut a release as described in CONTRIBUTING.md: bump every pom.xml to X.Y.Z, turn the changelog's
-# Unreleased section into `[X.Y.Z] - YYYY-MM-DD`, commit, tag `v<version>` and push the tag. A tag with a pre-release
+# source does not carry. Cut a release as described in CONTRIBUTING.md: `pnpm version-packages` turns the pending changesets
+# into the changelog's `## X.Y.Z` section and bumps package.json and every pom.xml, commit, tag `v<version>` and push the tag. A tag with a pre-release
 # part (`v1.1.0-rc1`) publishes a pre-release.
 name: Release
 on:
@@ -47,6 +47,8 @@ jobs:
             echo "::error::the tag is v$tag but the poms say $version. Release from a commit that bumps every pom.xml to $tag (CONTRIBUTING.md)."
             exit 1
           fi
+          # changesets writes the changelog from package.json's version; it must equal the poms'.
+          scripts/sync-version.sh --check
           case "$version" in
             *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; # vX.Y.Z-rc1 is a pre-release
             *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
@@ -100,13 +102,17 @@ jobs:
       - name: Notes from the changelog
         run: |
           set -euo pipefail
-          # The `## [X.Y.Z] - date` section up to the next heading or the link definitions at the end of the file.
-          awk -v want="[$VERSION]" '
-            /^(## |\[)/ { if (keep) exit; keep = index($0, "## " want) == 1; next }
+          # The `## X.Y.Z` section that changesets writes, up to the next `## ` heading.
+          awk -v want="$VERSION" '
+            /^## / {
+              if (keep) exit
+              keep = ($0 == "## " want)
+              next
+            }
             keep { print }
           ' CHANGELOG.md > section.md
           if [ ! -s section.md ]; then
-            echo "::warning::CHANGELOG.md has no \`## [$VERSION]\` section; add one in the release commit"
+            echo "::warning::CHANGELOG.md has no \`## $VERSION\` section; run \`pnpm version-packages\` in the release commit"
           fi
           {
             echo "Built by the [Release workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"

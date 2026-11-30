@@ -240,6 +240,11 @@ public final class DashboardCommands {
         sender.send(text(sender, "command.about.more", "language", core.messageLanguage(sender.language())));
         if (sender.hasPermission(ADMIN_PERMISSION)) {
             detail(sender, text(sender, "command.about.admin", "label", label));
+            var update = core.updateAvailable();
+            if (update != null) {
+                detail(sender, text(sender, "command.about.update", "version", update.version(),
+                        "running", core.pluginVersion(), "url", update.url()));
+            }
         }
     }
 

@@ -59,6 +59,13 @@ class SettingsGapsTest {
     }
 
     @Test
+    void updateCheckIsOnUnlessSwitchedOff() {
+        assertTrue(load(new ArrayList<>()).updateCheck(), "the GitHub check is opt-out");
+        assertTrue(load(new ArrayList<>(), "update-check.enabled", true).updateCheck());
+        assertFalse(load(new ArrayList<>(), "update-check.enabled", false).updateCheck());
+    }
+
+    @Test
     void tlsModeReadsBooleansTextAndBlank() {        assertEquals("self-signed", load(new ArrayList<>(), "server.tls.mode", true).tls().mode());
         assertEquals("off", load(new ArrayList<>(), "server.tls.mode", false).tls().mode());
         assertEquals("self-signed", load(new ArrayList<>(), "server.tls.mode", " ").tls().mode());

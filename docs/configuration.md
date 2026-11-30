@@ -158,6 +158,17 @@ the id verifies is decided by the app and the portal, never by the plugin, and `
 | --- | --- | --- |
 | `error-reports` | `false` | Opt-in. When on, an **unexpected** plugin error (an uncaught exception or a failed start) is sent to MVdW's own GlitchTip (`monitor.mvdw-software.com`): the exception type, message and stack trace, the plugin version and `startup`/`uncaught`. Placeholder values, player names, server addresses and e-mail addresses are never sent, and a placeholder that does not resolve is not reported (those stay in the server log). Reports are deduplicated (one per error a minute, at most 20 an hour), kept 30 days and stored on MVdW's server in the EU. Off by default; see the [privacy statement](https://mcdashboard.org/en/privacy-statement/). |
 
+## `update-check`
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | Ask GitHub once a day (the first check is two minutes after startup) whether a newer release exists. A newer release is named once in the log and shown to admins in `/mcdashboard about`; nothing else changes. `false`: no request is made at all. |
+
+The check is a plain `GET https://api.github.com/repos/MVdWSoftware/mcdashboard-plugin/releases/latest` with the plugin
+version in the `User-Agent`; GitHub sees this server's address and that version, and nothing else. It is not a licence
+check, telemetry or an auto-update: it only tells the owner that a newer release exists. A development build whose
+version is not `x.y.z` (for example `dev`) is not checked. bStats is separate and has its own opt-out (see below).
+
 ## Usage metrics (bStats)
 
 Each jar reports anonymous usage metrics through [bStats](https://bstats.org): Spigot/Paper id `35535`, BungeeCord/

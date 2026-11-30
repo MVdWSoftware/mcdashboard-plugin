@@ -10,3 +10,5 @@ target/
 run/
 *.log
 .env
+
+node_modules/

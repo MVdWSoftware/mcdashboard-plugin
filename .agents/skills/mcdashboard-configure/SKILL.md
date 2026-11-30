@@ -1,6 +1,6 @@
 ---
 name: MCDashboard configuration
-description: Change the MCDashboard plugin settings in config.yml (server, security, history, tunnel, events, developer, diagnostics, stats, messages, license) and pick ports, TLS, rate limits and refresh intervals. Use when a server owner asks to change a setting, tighten security, limit traffic, keep history in a database, turn on opt-in error reports or grant permissions for MCDashboard.
+description: Change the MCDashboard plugin settings in config.yml (server, security, history, tunnel, events, developer, diagnostics, update-check, stats, messages, license) and pick ports, TLS, rate limits and refresh intervals. Use when a server owner asks to change a setting, tighten security, limit traffic, keep history in a database, turn on opt-in error reports, turn off the GitHub update check or grant permissions for MCDashboard.
 license: AGPL-3.0-or-later
 ---
 
@@ -27,6 +27,7 @@ One file: `plugins/MCDashboard/config.yml` (`plugins/mcdashboard/` on Velocity).
 | `events` | device revocation stream (`token`) and signed `webhooks` | off; the tunnel carries the events without either |
 | `developer` | allow dashboard uploads from the app (also `/mcdashboard developer`, which writes `developer.yml` and wins) | `false` |
 | `diagnostics` | opt-in error reports: an **unexpected** plugin error goes to MVdW's own error tracker, never a placeholder value or player data | `error-reports: false` |
+| `update-check` | opt-out daily GitHub check for a newer release; it only logs the version and shows it to admins in `/mcdashboard about` | on; `enabled: false` makes no request |
 | bStats | anonymous usage metrics of the Spigot, BungeeCord and Velocity jars (opt-out in `plugins/BStats/config.yml`, `config.txt` on Velocity), never a server name, address, licence id or player value | on |
 | `stats` | also offer the plugin's own `%mcdashboard_*%` counters to the app | `offer-to-app: false` |
 | `messages` | `messages.prefix` (chat prefix, `&` codes) and `messages.language` (`auto` or `en`, `nl`, `fr`, `de`, `es`); the text lives in `locale/<language>.yml` | MCDashboard prefix; `auto` follows the player's client |

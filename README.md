@@ -83,9 +83,12 @@ The plugin's source code is licensed under the GNU AGPL v3 ([LICENSE](LICENSE)).
 licence service is governed by the [terms of service](https://mcdashboard.org/en/terms-of-service/) and the
 [privacy statement](https://mcdashboard.org/en/privacy-statement/).
 
-Two things leave the server, and neither carries server names, addresses, player names or placeholder values: opt-in error
-reports (`diagnostics.error-reports`, default `false`) and anonymous [bStats](https://bstats.org) usage metrics (Spigot, Bungee and
-Velocity jars; turn off in `plugins/BStats/config.yml`). Details: [docs/configuration.md](docs/configuration.md#diagnostics).
+Two things leave the server without being asked, and neither carries server names, addresses, player names or placeholder
+values: the daily GitHub update check (`update-check.enabled`, default `true`; set it to `false` to make no request) and
+anonymous [bStats](https://bstats.org) usage metrics (Spigot, Bungee and Velocity jars; turn off in
+`plugins/BStats/config.yml`). Opt-in error reports are off unless you turn them on
+(`diagnostics.error-reports`). Details: [docs/configuration.md](docs/configuration.md#update-check) and
+[docs/configuration.md](docs/configuration.md#diagnostics).
 
 ## Concepts
 
