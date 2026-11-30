@@ -42,7 +42,7 @@
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <jacoco.version>0.8.14</jacoco.version>
+    <jacoco.version>0.8.16</jacoco.version>
     <!-- Pinned: the CI job runs `mvn sonar:sonar` when SONAR_HOST_URL is set (see .gitlab-ci.yml). -->
     <sonar.maven.plugin.version>5.1.0.4751</sonar.maven.plugin.version>
     <!-- bStats is shaded and relocated into the Spigot, BungeeCord and Velocity jars. -->
