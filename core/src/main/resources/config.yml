@@ -166,8 +166,12 @@ stats:
   offer-to-app: false
 
 # Chat messages of /mcdashboard. & colour codes work; an empty prefix sends plain messages.
+# The text lives in locale/<language>.yml: en, nl, fr, de and es ship with the plugin and are copied there on the first start.
 messages:
   prefix: "&8[&bMCDashboard&8] &r"
+  # auto follows each player's own client language (the console and unsupported clients use server.default-language);
+  # en, nl, fr, de or es forces one language for every message.
+  language: auto
 
 # Licence id from the MVdW portal. It is not published: /v1/info shows only its SHA-256 (licenseHash), which is only valid
 # for the address registered there. Keep the id out of public posts; the portal can issue a new one.

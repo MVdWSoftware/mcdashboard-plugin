@@ -62,6 +62,7 @@ final class Services {
     private final DashboardStore dashboards;
     private final BooleanSupplier developerMode;
     private final ErrorReporter errorReporter;
+    private final Platform.Text text;
     private final Clock clock = Clock.systemUTC();
     private volatile ServerStatus status = ServerStatus.EMPTY;
     private OtpService otps;
@@ -83,7 +84,7 @@ final class Services {
     private volatile int dashboardCount;
 
     Services(Platform platform, Settings settings, DataFolder files, DashboardStore dashboards, BooleanSupplier developerMode, PluginStats stats,
-             ErrorReporter errorReporter) {
+             ErrorReporter errorReporter, Platform.Text text) {
         this.stats = stats;
         this.platform = platform;
         this.log = platform.log();
@@ -92,6 +93,7 @@ final class Services {
         this.dashboards = dashboards;
         this.developerMode = developerMode;
         this.errorReporter = errorReporter;
+        this.text = text;
     }
 
     /** Starts everything; a failure stops whatever started already and returns false, so commands report it as not running. */
@@ -151,7 +153,7 @@ final class Services {
                 settings.accessTokenSeconds(), settings.refreshTokenSeconds(), settings.websocketPort(),
                 placeholders, tokens, devices, otps,
                 new RateLimiter(clock, settings.authAttemptsPerMinute(), 60_000), dashboards,
-                settings.trustedProxies(), history, settings.licenseId(), d -> platform.notifyLinked(d, settings.prefix()), permissions.cache(),
+                settings.trustedProxies(), history, settings.licenseId(), d -> platform.notifyLinked(d, settings.prefix(), text), permissions.cache(),
                 settings.defaultLanguage(), developerMode, permissions::dashboardsChanged,
                 settings.endpoints(), settings.discoveryOnly(), settings.polling(), stats,
                 settings.maxDashboards(), settings.maxTiles(), settings.allowPlayerNames(), platform::playerUuid);

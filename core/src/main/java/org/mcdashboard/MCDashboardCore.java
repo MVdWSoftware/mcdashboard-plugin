@@ -8,7 +8,9 @@ import org.mcdashboard.auth.DeviceStore;
 import org.mcdashboard.auth.OtpService;
 import org.mcdashboard.config.YamlCodec;
 import org.mcdashboard.dashboard.DashboardStore;
+import org.mcdashboard.dashboard.Languages;
 import org.mcdashboard.diagnostics.ErrorReporter;
+import org.mcdashboard.messages.Messages;
 import org.mcdashboard.platform.Log;
 import org.mcdashboard.platform.Platform;
 import org.mcdashboard.stats.PluginStats;
@@ -28,6 +30,7 @@ public final class MCDashboardCore {
     private final Log log;
     private final DataFolder files;
     private final YamlCodec yaml;
+    private Messages messages;
     private Settings settings;
     private Services services;
     private ErrorReporter errorReporter;
@@ -46,6 +49,7 @@ public final class MCDashboardCore {
         this.log = platform.log();
         this.yaml = yaml;
         this.files = new DataFolder(dataDir, yaml, platform.defaultsFolder(), platform.defaultDashboards(), log);
+        this.messages = Messages.load(yaml, files.dir().resolve("locale"), log);
     }
 
     /** Writes the missing default files, reads the configuration and starts the services when {@code server.enabled} is on. */
@@ -56,6 +60,7 @@ public final class MCDashboardCore {
             log.severe("Could not write the default files: " + e.getMessage());
             return;
         }
+        messages = Messages.load(yaml, files.dir().resolve("locale"), log);
         settings = Settings.load(files.config(), log::warning);
         // Opt-in: only unexpected plugin errors, never placeholder values or player data (see diagnostics.error-reports).
         errorReporter = ErrorReporter.start(settings.errorReports(), platform.pluginVersion(), log);
@@ -66,7 +71,7 @@ public final class MCDashboardCore {
             return;
         }
         DashboardStore dashboards = new DashboardStore(files.resolve("dashboards"), yaml, log::warning);
-        services = new Services(platform, settings, files, dashboards, this::developerMode, stats, errorReporter);
+        services = new Services(platform, settings, files, dashboards, this::developerMode, stats, errorReporter, this::render);
         // On a partial start Services has already stopped what it started; treat the plugin as not running.
         if (!services.start()) services = null;
     }
@@ -174,6 +179,39 @@ public final class MCDashboardCore {
      */
     public String chatPrefix() {
         return settings.prefix();
+    }
+
+    /** The message catalogue: bundled per language, with the owner's copies in {@code locale/} on top.
+     *
+     * @return The loaded messages; never null.
+     */
+    public Messages messages() {
+        return messages;
+    }
+
+    /** The language a chat message to this client is written in: {@code messages.language} when it is not {@code auto},
+     * otherwise the client's own language and finally {@code server.default-language}.
+     *
+     * @param clientLanguage The client's language tag, or null for the console.
+     * @return A supported language code; {@code en} before the configuration has been read.
+     */
+    public String messageLanguage(String clientLanguage) {
+        Settings current = settings;
+        if (current != null && !"auto".equals(current.messageLanguage())) return current.messageLanguage();
+        String client = Languages.normalise(clientLanguage);
+        if (client != null) return client;
+        return current == null ? "en" : current.defaultLanguage();
+    }
+
+    /** Renders a catalogue entry for a client's language; the adapter a platform uses for push notifications and events.
+     *
+     * @param clientLanguage The client's language tag, or null for the server default.
+     * @param key The catalogue key.
+     * @param placeholders Name/value pairs filling {@code {name}} in the text.
+     * @return The rendered text, with § colour codes.
+     */
+    private String render(String clientLanguage, String key, Object... placeholders) {
+        return messages.text(messageLanguage(clientLanguage), key, placeholders);
     }
 
     /** {@code server.public-url}, or null when it is not set.

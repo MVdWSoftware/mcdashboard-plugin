@@ -1,0 +1,98 @@
+# MCDashboard messages: English.
+#
+# Every language the plugin ships (en, nl, fr, de, es) has a copy of this file in plugins/MCDashboard/locale/.
+# Edit a copy there to change what the plugin says; the bundled file is the fallback for keys you remove.
+# & colour codes work. {placeholders} are filled in by the plugin: keep them spelled exactly as they are here.
+
+# The /mcdashboard command.
+command.usage: "Usage: /{label} <{subcommands}>"
+command.denied: "You don't have permission to do that. &7(needs &f{node}&7)"
+command.usage.arguments: "Usage: &f/{label} {arguments}"
+command.usage.unknown: "Unknown command. Try &f/{label} <{subcommands}>&c, or &f/{label} about&c."
+command.players-only: "This command can only be used by a player."
+command.player-not-online: "Player &f{name}&c is not online."
+command.not-running: "MCDashboard is not running. Ask an admin to enable it in config.yml."
+command.on: "&aon"
+command.off: "&coff"
+command.reload.success: "MCDashboard restarted with the files on disk."
+
+# /mcdashboard about.
+command.about.title: "&8&m      &r &b&lMCDashboard &7v{version} &8&m      "
+command.about.tagline: "&7Your server in your pocket: live stats, dashboards and alerts in the MCDashboard app."
+command.about.step-app: "&e1. Get the app"
+command.about.store-android: "Android (Google Play)"
+command.about.store-android-hover: "Open the Google Play page of the MCDashboard app"
+command.about.store-ios: "iPhone & iPad (App Store)"
+command.about.store-ios-hover: "Open the App Store page of the MCDashboard app"
+command.about.step-link: "&e2. Link it to your account"
+command.about.link-disabled: "&cLinking is not available yet: an admin still has to enable MCDashboard on this server."
+command.about.link-button: "Get a pairing code"
+command.about.link-hover: "Run /{label} link"
+command.about.more: "&7More: &fhttps://mcdashboard.org &8| &fhttps://mcdashboard.org/{language}/docs/"
+command.about.admin: "Admin: &f/{label} devices &7(your devices), &f/{label} developer&7, &f/{label} tunnel"
+command.about.update: "&eUpdate: &fv{version}&7 is available (this server runs v{running}): &f{url}"
+
+# /mcdashboard developer.
+command.developer.status: "Developer mode is {state}&7."
+command.developer.hint: "Use &f/{label} developer on|off&7. Players also need &fmcdashboard.developer&7 to upload."
+command.developer.set: "Developer mode is now {value}. Players with mcdashboard.developer can upload a dashboard."
+
+# /mcdashboard tunnel.
+command.tunnel.off: "The tunnel is off (tunnel.enabled in config.yml)."
+command.tunnel.connected: "&aTunnel connected&7 for {duration}, ping {ping} ms, {channels} live stream(s)."
+command.tunnel.down: "&cTunnel down&7, attempt {attempts}{detail}. It keeps retrying."
+command.tunnel.down-detail: ": {error} ({ago})"
+
+# Pairing codes.
+command.link.self: "Your pairing code is &e&l{code}&a. Enter it in the MCDashboard app."
+command.link.other: "The pairing code for {name} is &e&l{code}&a. Enter it in the MCDashboard app."
+command.link.open: "Or open: &f{link}"
+command.link.expiry: "The code works once and expires in {minutes} min. No app yet? &f/mcd about"
+command.link.copy: "[Copy code]"
+command.link.copy-hover: "Copy the code to the clipboard"
+command.link.qr: "[Get QR map]"
+command.link.qr-hover: "A map with a QR code only you can see"
+
+# The QR map.
+command.qr.room: "Make room in your inventory for the QR map, then run &f/{label} qr&c again."
+command.qr.no-url: "QR codes need server.public-url in the plugin config. Use the code instead: &e&l{code}"
+command.qr.given: "Here is your QR map. Scan it with the MCDashboard app; it self-destructs in {minutes} min or as soon as you drop or store it."
+command.map.name: "&aMCDashboard link &7(scan with the app)"
+command.map.lore-owner: "&7Only you can read this."
+command.map.lore-expiry: "&7It self-destructs in {minutes} min or when dropped or stored."
+command.map.destroyed: "&7The MCDashboard QR map was destroyed."
+command.map.expired: "&7The MCDashboard QR map self-destructed."
+
+# /mcdashboard devices.
+command.devices.empty: "No devices linked. Use &f/{label} {command}&7 to link one."
+command.devices.header: "&6Devices with access to your data &7({summary}):"
+command.devices.entry: "&e{device} &7- {client}, {entitlement}, linked {linked}, {seen}"
+command.devices.remove: " &7(remove: /{label} revoke {id})"
+command.devices.revoke: "[Revoke]"
+command.devices.revoke-hover: "Remove this device's access (press Enter to confirm)"
+command.devices.client-unknown: "unknown app"
+command.devices.seen-before: "last seen {ago}"
+command.devices.seen-never: "not seen since the server started"
+command.devices.summary: "{count} devices: {server} via your licence, {app} app unlock, {free} free{unknown}"
+command.devices.summary-one: "{count} device: {server} via your licence, {app} app unlock, {free} free{unknown}"
+command.devices.summary-unknown: ", {count} not reported"
+command.entitlement.none: "licence not reported"
+command.entitlement.server: "via your licence"
+command.entitlement.app: "app unlock"
+command.entitlement.free: "free"
+command.revoke.removed: "Device removed."
+command.revoke.unknown: "Unknown device."
+
+# Durations in messages, e.g. "5 min ago".
+command.ago.now: "just now"
+command.ago.minutes: "{count} min ago"
+command.ago.hours: "{count} h ago"
+command.ago.days: "{count} days ago"
+command.duration.now: "just now"
+command.duration.minutes: "{count} min"
+command.duration.hours: "{count} h"
+command.duration.days: "{count} days"
+
+# When a device is linked.
+command.linked: "&aA device (&f{device}&a) was linked to your account for MCDashboard."
+command.linked.hint: " &8» &7Not you? Run &f/{label} revoke {id}&7 to remove it."

@@ -66,7 +66,7 @@ class ServicesGapsTest {
         SnakeYamlCodec yaml = new SnakeYamlCodec();
         DataFolder files = new DataFolder(data, yaml, "defaults", List.of("player.yml"), platform.log());
         return new Services(platform, settings, files, new DashboardStore(files.resolve("dashboards"), yaml, platform.log()::warning),
-                () -> false, new PluginStats(Clock.systemUTC()), null);
+                () -> false, new PluginStats(Clock.systemUTC()), null, (language, key, args) -> key);
     }
 
     @Test

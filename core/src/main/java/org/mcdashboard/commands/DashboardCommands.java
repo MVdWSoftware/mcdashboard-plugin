@@ -14,7 +14,8 @@ import java.util.List;
 
 /**
  * The text of {@code /mcdashboard}, independent of the server: each platform parses its own command line, builds a
- * {@link Sender} and calls the sub-command; a platform that can show clickable text or maps adds that on top.
+ * {@link Sender} and calls the sub-command; a platform that can show clickable text or maps adds that on top. Every
+ * line comes from the catalogue in {@code locale/}, in the sender's own language when it is known.
  */
 public final class DashboardCommands {
     /** The sub-commands, for tab completion and the usage line. */
@@ -42,6 +43,14 @@ public final class DashboardCommands {
          * @return The player's UUID as a string, or null for the console.
          */
         String playerUuid();
+
+        /** The client's language tag, such as {@code nl_BE}, or null when the platform does not know it.
+         *
+         * @return The client's language tag, or null for the console.
+         */
+        default String language() {
+            return null;
+        }
 
         /** Links and commands to offer; a platform with clickable text overrides this, the rest get plain lines.
          *
@@ -93,13 +102,26 @@ public final class DashboardCommands {
         this.core = core;
     }
 
+    /**
+     * Renders a catalogue entry in the sender's language, so a platform can reuse the shared text.
+     *
+     * @param sender The player or console the text is for.
+     * @param key The catalogue key.
+     * @param placeholders Name/value pairs filling {@code {name}} in the text.
+     * @return The rendered text, with § colour codes.
+     */
+    public String text(Sender sender, String key, Object... placeholders) {
+        return core.messages().text(core.messageLanguage(sender.language()), key, placeholders);
+    }
+
     /** Returns the usage string for {@code /mcdashboard}.
      *
+     * @param sender The player or console that asked for it.
      * @param label The command label as typed by the player.
      * @return A usage hint like {@code Usage: /mcdashboard <link|qr|...>}.
      */
-    public static String usage(String label) {
-        return "Usage: /" + label + " <" + String.join("|", SUBCOMMANDS) + ">";
+    public String usageLine(Sender sender, String label) {
+        return text(sender, "command.usage", "label", label, "subcommands", String.join("|", SUBCOMMANDS));
     }
 
     /**
@@ -148,7 +170,7 @@ public final class DashboardCommands {
      * @param node The permission node that would allow it.
      */
     public void denied(Sender sender, String node) {
-        error(sender, "You don't have permission to do that. §7(needs §f" + node + "§7)");
+        error(sender, text(sender, "command.denied", "node", node));
     }
 
     /** Shows the usage line for a sub-command, e.g. {@code Usage: /mcd revoke <device id>}.
@@ -158,7 +180,7 @@ public final class DashboardCommands {
      * @param arguments The sub-command arguments to show.
      */
     public void usage(Sender sender, String label, String arguments) {
-        error(sender, "Usage: §f/" + label + " " + arguments);
+        error(sender, text(sender, "command.usage.arguments", "label", label, "arguments", arguments));
     }
 
     /** Shows an unknown-command error with available sub-commands listed.
@@ -168,7 +190,8 @@ public final class DashboardCommands {
      * @param subcommands The sub-commands to list.
      */
     public void usageOverview(Sender sender, String label, List<String> subcommands) {
-        error(sender, "Unknown command. Try §f/" + label + " <" + String.join("|", subcommands) + ">§c, or §f/" + label + " about§c.");
+        error(sender, text(sender, "command.usage.unknown", "label", label,
+                "subcommands", String.join("|", subcommands)));
     }
 
     /** Tells a sender they must be a player to use this command.
@@ -176,7 +199,7 @@ public final class DashboardCommands {
      * @param sender The console or other non-player sender.
      */
     public void playersOnly(Sender sender) {
-        error(sender, "This command can only be used by a player.");
+        error(sender, text(sender, "command.players-only"));
     }
 
     /** Tells a sender that a named player is not online.
@@ -185,16 +208,12 @@ public final class DashboardCommands {
      * @param name The player name that is not online.
      */
     public void notOnline(Sender sender, String name) {
-        error(sender, "Player §f" + name + "§c is not online.");
+        error(sender, text(sender, "command.player-not-online", "name", name));
     }
 
     /** Store pages of the app; the Android listing is public, the iOS listing uses the app's App Store id. */
     static final String ANDROID_URL = "https://play.google.com/store/apps/details?id=org.mcdashboard.app";
     static final String IOS_URL = "https://apps.apple.com/app/id6836318219";
-
-    private static final List<Action> STORE_LINKS = List.of(
-            Action.link("Android (Google Play)", ANDROID_URL, "Open the Google Play page of the MCDashboard app"),
-            Action.link("iPhone & iPad (App Store)", IOS_URL, "Open the App Store page of the MCDashboard app"));
 
     /**
      * What MCDashboard is, how to get the app and how to link it; the first thing a player sees.
@@ -203,19 +222,24 @@ public final class DashboardCommands {
      * @param label The command label used in sub-command references.
      */
     public void about(Sender sender, String label) {
-        sender.send("§8§m      §r §b§lMCDashboard §7v" + core.pluginVersion() + " §8§m      ");
-        sender.send("§7Your server in your pocket: live stats, dashboards and alerts in the MCDashboard app.");
-        sender.send("§e1. Get the app");
-        sender.sendActions(STORE_LINKS);
-        sender.send("§e2. Link it to your account");
+        sender.send(text(sender, "command.about.title", "version", core.pluginVersion()));
+        sender.send(text(sender, "command.about.tagline"));
+        sender.send(text(sender, "command.about.step-app"));
+        sender.sendActions(List.of(
+                Action.link(text(sender, "command.about.store-android"), ANDROID_URL,
+                        text(sender, "command.about.store-android-hover")),
+                Action.link(text(sender, "command.about.store-ios"), IOS_URL,
+                        text(sender, "command.about.store-ios-hover"))));
+        sender.send(text(sender, "command.about.step-link"));
         if (core.otps() == null) {
-            detail(sender, "§cLinking is not available yet: an admin still has to enable MCDashboard on this server.");
+            detail(sender, text(sender, "command.about.link-disabled"));
         } else {
-            sender.sendActions(List.of(Action.command("Get a pairing code", "/" + label + " link", "Run /" + label + " link")));
+            sender.sendActions(List.of(Action.command(text(sender, "command.about.link-button"), "/" + label + " link",
+                    text(sender, "command.about.link-hover", "label", label))));
         }
-        sender.send("§7More: §fhttps://mcdashboard.org §8| §fhttps://mcdashboard.org/en/docs/");
+        sender.send(text(sender, "command.about.more", "language", core.messageLanguage(sender.language())));
         if (sender.hasPermission(ADMIN_PERMISSION)) {
-            detail(sender, "Admin: §f/" + label + " devices §7(your devices), §f/" + label + " developer§7, §f/" + label + " tunnel");
+            detail(sender, text(sender, "command.about.admin", "label", label));
         }
     }
 
@@ -231,8 +255,9 @@ public final class DashboardCommands {
             return;
         }
         if (args.length < 2) {
-            info(sender, "Developer mode is " + (core.developerMode() ? "§aon" : "§coff") + "§7.");
-            detail(sender, "Use §f/" + label + " developer on|off§7. Players also need §fmcdashboard.developer§7 to upload.");
+            String state = text(sender, core.developerMode() ? "command.on" : "command.off");
+            info(sender, text(sender, "command.developer.status", "state", state));
+            detail(sender, text(sender, "command.developer.hint", "label", label));
             return;
         }
         String value = args[1].toLowerCase(java.util.Locale.ROOT);
@@ -241,7 +266,7 @@ public final class DashboardCommands {
             return;
         }
         core.setDeveloperMode(value.equals("on"));
-        success(sender, "Developer mode is now " + value + ". Players with mcdashboard.developer can upload a dashboard.");
+        success(sender, text(sender, "command.developer.set", "value", value));
     }
 
     /** Reports the current tunnel status to an admin.
@@ -255,16 +280,19 @@ public final class DashboardCommands {
         }
         var t = core.tunnel();
         if (t == null) {
-            info(sender, "The tunnel is off (tunnel.enabled in config.yml).");
+            info(sender, text(sender, "command.tunnel.off"));
             return;
         }
         var st = t.status();
         if (st.connected()) {
-            sender.send(core.chatPrefix() + "§aTunnel connected§7 for " + ago(st.connectedSinceMs()).replace(" ago", "") + ", ping " + st.rttMs() + " ms, "
-                    + st.channels() + " live stream(s).");
+            sender.send(core.chatPrefix() + text(sender, "command.tunnel.connected",
+                    "duration", duration(sender, st.connectedSinceMs()), "ping", st.rttMs(), "channels", st.channels()));
         } else {
-            sender.send(core.chatPrefix() + "§cTunnel down§7, attempt " + st.attempts() + (st.lastError() == null ? "" : ": " + st.lastError()
-                    + " (" + ago(st.lastErrorMs()) + ")") + ". It keeps retrying.");
+            String extra = st.lastError() == null ? ""
+                    : text(sender, "command.tunnel.down-detail", "error", st.lastError(),
+                            "ago", ago(sender, st.lastErrorMs()));
+            sender.send(core.chatPrefix() + text(sender, "command.tunnel.down",
+                    "attempts", st.attempts(), "detail", extra));
         }
     }
 
@@ -275,7 +303,7 @@ public final class DashboardCommands {
      */
     public boolean running(Sender sender) {
         if (core.otps() != null) return true;
-        error(sender, "MCDashboard is not running. Ask an admin to enable it in config.yml.");
+        error(sender, text(sender, "command.not-running"));
         return false;
     }
 
@@ -289,10 +317,10 @@ public final class DashboardCommands {
     public String link(Sender sender, String targetUuid, String targetName) {
         String code = core.otps().create(targetUuid, targetName);
         boolean self = targetUuid.equals(sender.playerUuid());
-        success(sender, (self ? "Your pairing code is " : "The pairing code for " + targetName + " is ") + "§e§l" + OtpService.display(code)
-                + "§a. Enter it in the MCDashboard app.");
+        success(sender, text(sender, self ? "command.link.self" : "command.link.other",
+                "name", targetName, "code", OtpService.display(code)));
         String link = connectLink(code);
-        if (link != null) detail(sender, "Or open: §f" + link);
+        if (link != null) detail(sender, text(sender, "command.link.open", "link", link));
         return code;
     }
 
@@ -301,7 +329,7 @@ public final class DashboardCommands {
      * @param sender The player being told.
      */
     public void expiryNote(Sender sender) {
-        detail(sender, "The code works once and expires in " + core.otpTimeoutSeconds() / 60 + " min. No app yet? §f/mcd about");
+        detail(sender, text(sender, "command.link.expiry", "minutes", core.otpTimeoutSeconds() / 60));
     }
 
     /** Lists the player's devices as plain text, each with the command that removes it.
@@ -313,19 +341,30 @@ public final class DashboardCommands {
     public void devices(Sender sender, String label, String playerUuid) {
         List<DeviceStore.Device> list = core.devices().devicesOf(playerUuid);
         if (list.isEmpty()) {
-            info(sender, "No devices linked. Use §f/" + label + " link§7 to link one.");
+            info(sender, text(sender, "command.devices.empty", "label", label, "command", "link"));
             return;
         }
-        info(sender, "§6Devices with access to your data §7(" + summary(list) + "):");
+        info(sender, text(sender, "command.devices.header", "summary", summary(sender, list)));
         for (DeviceStore.Device d : list) {
-            String seen = core.devices().lastSeen(d.id()).map(t -> "last seen " + ago(t)).orElse("not seen since the server started");
-            detail(sender, "§e" + d.label() + " §7- " + (d.client() == null ? "unknown app" : d.client()) + ", " + entitlementText(d.entitlement()) + ", linked " + ago(d.createdMs())
-                    + ", " + seen + " §7(remove: /" + label + " revoke " + d.id() + ")");
+            String seen = core.devices().lastSeen(d.id())
+                    .map(t -> text(sender, "command.devices.seen-before", "ago", ago(sender, t)))
+                    .orElse(text(sender, "command.devices.seen-never"));
+            String client = d.client() == null ? text(sender, "command.devices.client-unknown") : d.client();
+            String line = text(sender, "command.devices.entry", "device", d.label(), "client", client,
+                    "entitlement", entitlementText(sender, d.entitlement()), "linked", ago(sender, d.createdMs()),
+                    "seen", seen)
+                    + text(sender, "command.devices.remove", "label", label, "id", d.id());
+            detail(sender, line);
         }
     }
 
-    /** {@code 12 devices: 7 via your licence, 3 app unlock, 2 free}; devices that have not said yet are counted last. Self-reported by the app. */
-    static String summary(List<DeviceStore.Device> list) {
+    /** {@code 12 devices: 7 via your licence, 3 app unlock, 2 free}; devices that have not said yet are counted last. Self-reported by the app.
+     *
+     * @param sender The player the summary is written for.
+     * @param list The devices to count.
+     * @return The sentence describing the list.
+     */
+    public String summary(Sender sender, List<DeviceStore.Device> list) {
         int server = 0, app = 0, free = 0;
         for (DeviceStore.Device d : list) {
             if ("server".equals(d.entitlement())) server++;
@@ -333,17 +372,23 @@ public final class DashboardCommands {
             else if ("free".equals(d.entitlement())) free++;
         }
         int unknown = list.size() - server - app - free;
-        return list.size() + (list.size() == 1 ? " device: " : " devices: ") + server + " via your licence, " + app + " app unlock, " + free + " free"
-                + (unknown > 0 ? ", " + unknown + " not reported" : "");
+        String unreported = unknown > 0 ? text(sender, "command.devices.summary-unknown", "count", unknown) : "";
+        return text(sender, list.size() == 1 ? "command.devices.summary-one" : "command.devices.summary",
+                "count", list.size(), "server", server, "app", app, "free", free, "unknown", unreported);
     }
 
-    /** What a device says it runs under (self-reported, informational). */
-    static String entitlementText(String entitlement) {
-        if (entitlement == null) return "licence not reported";
+    /** What a device says it runs under (self-reported, informational).
+     *
+     * @param sender The player the text is written for.
+     * @param entitlement The entitlement the app reported, or null.
+     * @return The description of that entitlement.
+     */
+    public String entitlementText(Sender sender, String entitlement) {
+        if (entitlement == null) return text(sender, "command.entitlement.none");
         return switch (entitlement) {
-            case "server" -> "via your licence";
-            case "app" -> "app unlock";
-            default -> "free";
+            case "server" -> text(sender, "command.entitlement.server");
+            case "app" -> text(sender, "command.entitlement.app");
+            default -> text(sender, "command.entitlement.free");
         };
     }
 
@@ -360,8 +405,8 @@ public final class DashboardCommands {
             return;
         }
         boolean mine = core.devices().get(args[1]).filter(d -> d.playerUuid().equals(playerUuid)).isPresent();
-        if (mine && core.devices().remove(args[1])) success(sender, "Device removed.");
-        else error(sender, "Unknown device.");
+        if (mine && core.devices().remove(args[1])) success(sender, text(sender, "command.revoke.removed"));
+        else error(sender, text(sender, "command.revoke.unknown"));
     }
 
     /** The deep link for a code, or null when the server has no public address configured.
@@ -379,14 +424,29 @@ public final class DashboardCommands {
 
     /** A human-friendly relative time like {@code "5 min ago"} or {@code "just now"}.
      *
+     * @param sender The player the text is written for.
      * @param ms Epoch milliseconds to convert.
      * @return A relative-time string from the current moment.
      */
-    public static String ago(long ms) {
+    public String ago(Sender sender, long ms) {
         long s = Math.max(0, (System.currentTimeMillis() - ms) / 1000);
-        if (s < 90) return "just now";
-        if (s < 5400) return Math.round(s / 60.0) + " min ago";
-        if (s < 129600) return Math.round(s / 3600.0) + " h ago";
-        return Math.round(s / 86400.0) + " days ago";
+        if (s < 90) return text(sender, "command.ago.now");
+        if (s < 5400) return text(sender, "command.ago.minutes", "count", Math.round(s / 60.0));
+        if (s < 129600) return text(sender, "command.ago.hours", "count", Math.round(s / 3600.0));
+        return text(sender, "command.ago.days", "count", Math.round(s / 86400.0));
+    }
+
+    /** A duration without "ago", for "connected for ...".
+     *
+     * @param sender The player the text is written for.
+     * @param ms Epoch milliseconds to convert.
+     * @return A duration string from the current moment.
+     */
+    public String duration(Sender sender, long ms) {
+        long s = Math.max(0, (System.currentTimeMillis() - ms) / 1000);
+        if (s < 90) return text(sender, "command.duration.now");
+        if (s < 5400) return text(sender, "command.duration.minutes", "count", Math.round(s / 60.0));
+        if (s < 129600) return text(sender, "command.duration.hours", "count", Math.round(s / 3600.0));
+        return text(sender, "command.duration.days", "count", Math.round(s / 86400.0));
     }
 }

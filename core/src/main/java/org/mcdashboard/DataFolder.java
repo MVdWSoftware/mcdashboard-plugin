@@ -6,6 +6,7 @@ package org.mcdashboard;
 
 import org.mcdashboard.config.ConfigView;
 import org.mcdashboard.config.YamlCodec;
+import org.mcdashboard.dashboard.Languages;
 import org.mcdashboard.platform.Log;
 
 import java.io.IOException;
@@ -71,6 +72,9 @@ final class DataFolder {
             appendPlatformConfig();
         }
         exportIfMissing("placeholders.yml");
+        for (String language : Languages.SUPPORTED) {
+            exportIfMissing("locale/" + language + ".yml");
+        }
         if (!Files.exists(resolve("dashboards"))) {
             for (String name : dashboards) export("dashboards/" + name + ".yml");
         }

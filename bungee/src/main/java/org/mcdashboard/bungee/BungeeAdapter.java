@@ -93,6 +93,12 @@ final class BungeeAdapter implements ProxyAdapter {
         return Optional.ofNullable(proxy().getPlayer(name)).map(BungeeAdapter::view);
     }
 
+    @Override
+    public String locale(UUID player) {
+        ProxiedPlayer p = proxy().getPlayer(player);
+        return p == null ? null : p.getLocale().getLanguage();
+    }
+
     private static PlayerView view(ProxiedPlayer p) {
         return new PlayerView(p.getUniqueId(), p.getName(), Math.max(0, p.getPing()),
                 p.getServer() == null ? "" : p.getServer().getInfo().getName());

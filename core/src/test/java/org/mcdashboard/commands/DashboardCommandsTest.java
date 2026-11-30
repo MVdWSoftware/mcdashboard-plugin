@@ -41,6 +41,7 @@ class DashboardCommandsTest {
         final List<String> said = new ArrayList<>();
         final Set<String> permissions;
         final String uuid;
+        String language;
 
         Who(String uuid, String... permissions) {
             this.uuid = uuid;
@@ -60,6 +61,11 @@ class DashboardCommandsTest {
         @Override
         public String playerUuid() {
             return uuid;
+        }
+
+        @Override
+        public String language() {
+            return language;
         }
     }
 
@@ -127,6 +133,32 @@ class DashboardCommandsTest {
     }
 
     @Test
+    void messagesFollowTheConfiguredLanguageAndThePlayerLanguage() throws Exception {
+        DashboardCommands dutch = startWith("messages:\n  language: nl\n");
+        Who who = new Who(null);
+        dutch.playersOnly(who);
+        assertTrue(who.said.get(0).contains("alleen door een speler"), who.said.get(0));
+
+        DashboardCommands auto = start(false, "");
+        Who french = new Who(null);
+        french.language = "fr_FR";
+        auto.playersOnly(french);
+        assertTrue(french.said.get(0).contains("que par un joueur"), french.said.get(0));
+    }
+
+    @Test
+    void anOwnersLocaleFileOverridesOneKeyAndKeepsTheRest() throws Exception {
+        Files.createDirectories(data.resolve("locale"));
+        Files.writeString(data.resolve("locale/en.yml"), "command.players-only: \"Players only, sorry.\"\n");
+        DashboardCommands c = startWith("messages:\n  language: en\n");
+        Who who = new Who(null);
+        c.playersOnly(who);
+        assertEquals("§8[§bMCDashboard§8] §r§cPlayers only, sorry.", who.said.get(0));
+        c.notOnline(who, "Alex");
+        assertEquals("§8[§bMCDashboard§8] §r§cPlayer §fAlex§c is not online.", who.said.get(1));
+    }
+
+    @Test
     void aboutAndUsage() throws Exception {
         DashboardCommands c = start(true, "");
         Who who = new Who(null);
@@ -139,7 +171,7 @@ class DashboardCommandsTest {
         Who admin = new Who(null, DashboardCommands.ADMIN_PERMISSION);
         c.about(admin, "mcd");
         assertTrue(String.join("\n", admin.said).contains("Admin: §f/mcd devices"));
-        assertEquals("Usage: /dashboard <link|qr|devices|revoke|developer|tunnel|about>", DashboardCommands.usage("dashboard"));
+        assertEquals("Usage: /dashboard <link|qr|devices|revoke|developer|tunnel|about>", c.usageLine(who, "dashboard"));
     }
 
     @Test
@@ -246,11 +278,24 @@ class DashboardCommandsTest {
     }
 
     @Test
-    void agoReadsNaturally() {
+    void durationsReadNaturally() throws Exception {
+        DashboardCommands c = start(true, "");
+        Who who = new Who(null);
         long now = System.currentTimeMillis();
-        assertEquals("just now", DashboardCommands.ago(now - 30_000));
-        assertEquals("10 min ago", DashboardCommands.ago(now - 600_000));
-        assertEquals("3 h ago", DashboardCommands.ago(now - 3 * 3_600_000L));
-        assertEquals("3 days ago", DashboardCommands.ago(now - 3 * 86_400_000L));
+        assertEquals("just now", c.duration(who, now - 30_000));
+        assertEquals("10 min", c.duration(who, now - 600_000));
+        assertEquals("3 h", c.duration(who, now - 3 * 3_600_000L));
+        assertEquals("3 days", c.duration(who, now - 3 * 86_400_000L));
+    }
+
+    @Test
+    void agoReadsNaturally() throws Exception {
+        DashboardCommands c = start(true, "");
+        Who who = new Who(null);
+        long now = System.currentTimeMillis();
+        assertEquals("just now", c.ago(who, now - 30_000));
+        assertEquals("10 min ago", c.ago(who, now - 600_000));
+        assertEquals("3 h ago", c.ago(who, now - 3 * 3_600_000L));
+        assertEquals("3 days ago", c.ago(who, now - 3 * 86_400_000L));
     }
 }

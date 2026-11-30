@@ -93,6 +93,11 @@ public final class MCDashboardBungee extends Plugin implements Listener {
                 public String playerUuid() {
                     return sender instanceof ProxiedPlayer p ? p.getUniqueId().toString() : null;
                 }
+
+                @Override
+                public String language() {
+                    return sender instanceof ProxiedPlayer p ? p.getLocale().getLanguage() : null;
+                }
             };
             runtime.execute(who, "mcdashboard", args);
         }

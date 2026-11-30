@@ -89,6 +89,18 @@ public final class MCDashboard extends JavaPlugin {
     }
 
     /**
+     * Renders a catalogue entry in a player's own client language, for the QR map guard and other Spigot-only text.
+     *
+     * @param player The player the text is for.
+     * @param key The catalogue key.
+     * @param placeholders Name/value pairs filling {@code {name}} in the text.
+     * @return The rendered text, with § colour codes.
+     */
+    public String message(org.bukkit.entity.Player player, String key, Object... placeholders) {
+        return core.messages().text(core.messageLanguage(player.getLocale()), key, placeholders);
+    }
+
+    /**
      * Null when the tunnel is off.
      *
      * @return The tunnel client, or null when tunnels are disabled.

@@ -62,6 +62,11 @@ public final class MCDashboardCommand implements CommandExecutor, TabCompleter {
             }
 
             @Override
+            public String language() {
+                return sender instanceof Player p ? p.getLocale() : null;
+            }
+
+            @Override
             public void sendActions(List<DashboardCommands.Action> actions) {
                 if (!(sender instanceof Player p)) {
                     DashboardCommands.Sender.super.sendActions(actions);
@@ -100,25 +105,27 @@ public final class MCDashboardCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             String name = target.getName() == null ? args[1] : target.getName();
-            if (target instanceof Player targetPlayer) QrMap.destroyFor(targetPlayer, true); // the old map is stale
+            if (target instanceof Player targetPlayer) QrMap.destroyFor(targetPlayer); // the old map is stale
             String code = plugin.otps().create(target.getUniqueId().toString(), name);
             boolean self = sender instanceof Player me && me.getUniqueId().equals(target.getUniqueId());
-            commands.success(who, (self ? "Your pairing code is " : "The pairing code for " + name + " is ") + "§e§l" + OtpService.display(code)
-                    + "§a. Enter it in the MCDashboard app.");
+            commands.success(who, commands.text(who, self ? "command.link.self" : "command.link.other",
+                    "name", name, "code", OtpService.display(code)));
             String link = commands.connectLink(code);
-            if (link != null) commands.detail(who, "Or open: §f" + link);
+            if (link != null) commands.detail(who, commands.text(who, "command.link.open", "link", link));
             if (sender instanceof Player p) {
-                TextComponent copy = new TextComponent("[Copy code]");
+                TextComponent copy = new TextComponent(commands.text(who, "command.link.copy"));
                 copy.setColor(ChatColor.GREEN);
                 copy.setClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, OtpService.display(code)));
-                copy.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("Copy the code to the clipboard")));
+                copy.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                        new Text(commands.text(who, "command.link.copy-hover"))));
                 TextComponent line = new TextComponent(" §8» ");
                 line.addExtra(copy);
                 if (link != null) {
-                    TextComponent qr = new TextComponent("  [Get QR map]");
+                    TextComponent qr = new TextComponent("  " + commands.text(who, "command.link.qr"));
                     qr.setColor(ChatColor.AQUA);
                     qr.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/mcdashboard qr"));
-                    qr.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("A map with a QR code only you can see")));
+                    qr.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                            new Text(commands.text(who, "command.link.qr-hover"))));
                     line.addExtra(qr);
                 }
                 p.spigot().sendMessage(line);
@@ -132,40 +139,48 @@ public final class MCDashboardCommand implements CommandExecutor, TabCompleter {
         }
         switch (sub) {
             case "qr" -> {
-                QrMap.destroyFor(player, true); // one live map per player, and it may free the only slot
+                QrMap.destroyFor(player); // one live map per player, and it may free the only slot
                 if (!hasStorageRoom(player)) {
-                    commands.error(who, "Make room in your inventory for the QR map, then run §f/" + label + " qr§c again.");
+                    commands.error(who, commands.text(who, "command.qr.room", "label", label));
                     return true;
                 }
                 String code = plugin.otps().create(player.getUniqueId().toString(), player.getName());
                 String link = commands.connectLink(code);
                 if (link == null) {
-                    commands.info(who, "QR codes need server.public-url in the plugin config. Use the code instead: §e§l" + OtpService.display(code));
+                    commands.info(who, commands.text(who, "command.qr.no-url", "code", OtpService.display(code)));
                     return true;
                 }
                 long seconds = plugin.otpTimeoutSeconds() < 0 ? 300 : Math.min(300, plugin.otpTimeoutSeconds());
-                ItemStack map = QrMap.create(player, link, System.currentTimeMillis() + seconds * 1000);
+                ItemStack map = QrMap.create(player, link, System.currentTimeMillis() + seconds * 1000,
+                        commands.text(who, "command.map.name"),
+                        List.of(commands.text(who, "command.map.lore-owner"),
+                                commands.text(who, "command.map.lore-expiry", "minutes", Math.max(1, seconds / 60))));
                 Map<Integer, ItemStack> leftover = player.getInventory().addItem(map);
                 if (!leftover.isEmpty()) {
                     // Never drop a pairing code on the ground and never claim a map the player did not receive.
-                    commands.error(who, "Make room in your inventory for the QR map, then run §f/" + label + " qr§c again.");
+                    commands.error(who, commands.text(who, "command.qr.room", "label", label));
                     return true;
                 }
-                commands.success(who, "Here is your QR map. Scan it with the MCDashboard app; it self-destructs in "
-                        + Math.max(1, seconds / 60) + " min or as soon as you drop or store it.");
+                commands.success(who, commands.text(who, "command.qr.given", "minutes", Math.max(1, seconds / 60)));
             }
             case "devices" -> {
                 List<DeviceStore.Device> list = plugin.devices().devicesOf(player.getUniqueId().toString());
-                if (list.isEmpty()) commands.info(who, "No devices linked. Use §f/" + label + " qr§7 to link one.");
-                else commands.info(who, "§6Devices with access to your data §7(" + list.size() + "):");
+                if (list.isEmpty()) commands.info(who, commands.text(who, "command.devices.empty", "label", label, "command", "qr"));
+                else commands.info(who, commands.text(who, "command.devices.header", "summary", commands.summary(who, list)));
                 for (DeviceStore.Device d : list) {
-                    String seen = plugin.devices().lastSeen(d.id()).map(t -> "last seen " + DashboardCommands.ago(t)).orElse("not seen since the server started");
-                    TextComponent line = new TextComponent(" §8» §e" + d.label() + " §7- " + (d.client() == null ? "unknown app" : d.client())
-                            + ", linked " + DashboardCommands.ago(d.createdMs()) + ", " + seen + "  ");
-                    TextComponent revoke = new TextComponent("[Revoke]");
+                    String seen = plugin.devices().lastSeen(d.id())
+                            .map(t -> commands.text(who, "command.devices.seen-before", "ago", commands.ago(who, t)))
+                            .orElse(commands.text(who, "command.devices.seen-never"));
+                    String client = d.client() == null ? commands.text(who, "command.devices.client-unknown") : d.client();
+                    TextComponent line = new TextComponent(" §8» " + commands.text(who, "command.devices.entry",
+                            "device", d.label(), "client", client,
+                            "entitlement", commands.entitlementText(who, d.entitlement()),
+                            "linked", commands.ago(who, d.createdMs()), "seen", seen) + "  ");
+                    TextComponent revoke = new TextComponent(commands.text(who, "command.devices.revoke"));
                     revoke.setColor(ChatColor.RED);
                     revoke.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/mcdashboard revoke " + d.id()));
-                    revoke.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("Remove this device's access (press Enter to confirm)")));
+                    revoke.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                            new Text(commands.text(who, "command.devices.revoke-hover"))));
                     line.addExtra(revoke);
                     player.spigot().sendMessage(line);
                 }

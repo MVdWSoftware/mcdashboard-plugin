@@ -32,6 +32,7 @@ record Settings(boolean enabled, String name, String defaultLanguage, String pub
                 boolean verifyClients, boolean verifyDeviceOnly, List<String> verifyKinds, List<String> verifyHosts,
                 List<Map<String, Object>> verifyKeys, boolean backgroundEnabled, int backgroundRequestsPerMinute, boolean offerStatsToApp,
                 int maxDashboards, int maxTiles, String chatPrefix,
+                String messageLanguage,
                 String licenseApiUrl, String licenseHost, int licenseHeartbeatMinutes, boolean errorReports,
                 boolean pushEnabled) {
 
@@ -104,6 +105,7 @@ record Settings(boolean enabled, String name, String defaultLanguage, String pub
                 cfg.getBoolean("stats.offer-to-app", false),
                 cap(cfg, "limits.max-dashboards", warn), cap(cfg, "limits.max-tiles", warn),
                 cfg.getString("messages.prefix", DEFAULT_CHAT_PREFIX),
+                messageLanguage(cfg, warn),
                 blankToNull(cfg.getString("license.api-url", "https://portal.mcdashboard.org/api")),
                 blankToNull(cfg.getString("license.host", "")),
                 Math.max(0, cfg.getInt("license.heartbeat-minutes", 60)),
@@ -146,6 +148,19 @@ record Settings(boolean enabled, String name, String defaultLanguage, String pub
     @SuppressWarnings("unchecked")
     private static Map<String, Object> stringKeys(Map<?, ?> m) {
         return (Map<String, Object>) m;
+    }
+
+    /** {@code messages.language}: {@code auto} follows the player's client, anything else is one of the five catalogue languages. */
+    static String messageLanguage(ConfigView cfg, Consumer<String> warn) {
+        String configured = cfg.getString("messages.language", "auto");
+        if (configured == null || configured.isBlank() || configured.equalsIgnoreCase("auto")) return "auto";
+        String language = Languages.normalise(configured);
+        if (language == null) {
+            warn.accept("messages.language must be auto, en, nl, fr, de or es, got '" + configured
+                    + "'. Each player's client language is used.");
+            return "auto";
+        }
+        return language;
     }
 
     /** {@code messages.prefix} with {@code &} colour codes turned into {@code §}; empty means no prefix. */

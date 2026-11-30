@@ -129,6 +129,20 @@ public interface Platform {
      *
      * @param device The device that was linked.
      * @param prefix The text that starts each line.
+     * @param text Renders a catalogue entry in the player's own language.
      */
-    void notifyLinked(DeviceStore.Device device, String prefix);
+    void notifyLinked(DeviceStore.Device device, String prefix, Text text);
+
+    /** Renders one message catalogue entry for a client's language; supplied by the core so a platform does not need the catalogue. */
+    @FunctionalInterface
+    interface Text {
+        /** Renders a catalogue key in the language of the client, with name/value placeholder pairs.
+         *
+         * @param clientLanguage The client's language tag, or null for the server default.
+         * @param key The catalogue key.
+         * @param placeholders Name/value pairs filling {@code {name}} in the text.
+         * @return The rendered text, with § colour codes.
+         */
+        String text(String clientLanguage, String key, Object... placeholders);
+    }
 }

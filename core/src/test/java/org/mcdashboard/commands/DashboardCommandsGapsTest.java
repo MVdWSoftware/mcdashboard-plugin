@@ -94,16 +94,17 @@ class DashboardCommandsGapsTest {
     @Test
     void devicesAreSummarisedAndEntitlementsDescribed() throws Exception {
         DashboardCommands c = start("");
-        assertEquals("licence not reported", DashboardCommands.entitlementText(null));
-        assertEquals("via your licence", DashboardCommands.entitlementText("server"));
-        assertEquals("app unlock", DashboardCommands.entitlementText("app"));
-        assertEquals("free", DashboardCommands.entitlementText("free"));
+        Who who = new Who("u1");
+        assertEquals("licence not reported", c.entitlementText(who, null));
+        assertEquals("via your licence", c.entitlementText(who, "server"));
+        assertEquals("app unlock", c.entitlementText(who, "app"));
+        assertEquals("free", c.entitlementText(who, "free"));
         DeviceStore.Device d = core.devices().add("u1", "S", "L", 5).orElseThrow();
         core.devices().entitle(d.id(), "free");
         core.devices().add("u1", "S", "L2", 5);
-        String summary = DashboardCommands.summary(core.devices().devicesOf("u1"));
+        String summary = c.summary(who, core.devices().devicesOf("u1"));
         assertTrue(summary.contains("1 free") && summary.contains("1 not reported"), summary);
-        assertTrue(DashboardCommands.summary(core.devices().devicesOf("u1").subList(0, 1)).startsWith("1 device:"));
+        assertTrue(c.summary(who, core.devices().devicesOf("u1").subList(0, 1)).startsWith("1 device:"));
         Who player = new Who("u1");
         c.revoke(player, "mcd", new String[]{"revoke", d.id()}, "u1");
         assertTrue(player.said.get(0).endsWith("Device removed."));

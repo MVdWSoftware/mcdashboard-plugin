@@ -108,6 +108,16 @@ public interface ProxyAdapter {
     Optional<PlayerView> playerByName(String name);
 
     /**
+     * The client's language tag, such as {@code nl_BE}, when the proxy knows it.
+     *
+     * @param player The player whose client language to read.
+     * @return The language tag, or null when the player is offline or the proxy does not report it.
+     */
+    default String locale(UUID player) {
+        return null;
+    }
+
+    /**
      * What the proxy's permission check says: TRUE (granted), FALSE (explicitly denied) or null (undefined).
      * BungeeCord cannot tell denied from undefined and answers TRUE or null. LuckPerms, when installed, backs this
      * check on both proxies, so it needs no code of its own here.

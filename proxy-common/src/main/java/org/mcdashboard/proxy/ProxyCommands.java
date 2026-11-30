@@ -59,7 +59,7 @@ public final class ProxyCommands {
                 if (!who.hasPermission(DashboardCommands.ADMIN_PERMISSION)) commands.denied(who, DashboardCommands.ADMIN_PERMISSION);
                 else {
                     reloader.reload();
-                    commands.success(who, "MCDashboard restarted with the files on disk.");
+                    commands.success(who, commands.text(who, "command.reload.success"));
                 }
             }
             case "link", "qr" -> link(who, label, args);

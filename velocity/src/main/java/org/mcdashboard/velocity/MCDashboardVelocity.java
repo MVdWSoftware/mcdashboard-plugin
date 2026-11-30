@@ -140,6 +140,11 @@ public final class MCDashboardVelocity {
                 public String playerUuid() {
                     return source instanceof Player p ? p.getUniqueId().toString() : null;
                 }
+
+                @Override
+                public String language() {
+                    return source instanceof Player p ? p.getEffectiveLocale().getLanguage() : null;
+                }
             };
             if (runtime != null) runtime.execute(who, invocation.alias(), invocation.arguments());
         }

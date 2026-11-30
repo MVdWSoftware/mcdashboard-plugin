@@ -67,6 +67,16 @@ class SettingsGapsTest {
     }
 
     @Test
+    void messageLanguageAcceptsAutoAndTheFiveCatalogueLanguages() {
+        assertEquals("auto", load(new ArrayList<>()).messageLanguage());
+        assertEquals("nl", load(new ArrayList<>(), "messages.language", "NL-be").messageLanguage());
+        assertEquals("auto", load(new ArrayList<>(), "messages.language", " ").messageLanguage());
+        List<String> w = new ArrayList<>();
+        assertEquals("auto", load(w, "messages.language", "pt").messageLanguage());
+        assertTrue(w.get(0).contains("messages.language"), w.toString());
+    }
+
+    @Test
     void tokenTimeoutsAreAtLeastOneSecond() {
         List<String> w = new ArrayList<>();
         Settings s = load(w, "security.access-token-timeout", -5, "security.refresh-token-timeout", 0);

@@ -25,25 +25,27 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
+import org.mcdashboard.MCDashboard;
 
 /**
  * Keeps a QR map inside its owner's inventory and destroys it when it is dropped, stored, traded, duplicated,
  * placed in an item frame or lost on death. The map also self-destructs when its code expires (see {@link QrMap}).
  */
 public final class QrMapGuard implements Listener {
-    private final Plugin plugin;
+    private final MCDashboard plugin;
 
     /**
      * Creates a new guard and starts the periodic expiry checker.
      *
-     * @param plugin The main plugin instance for scheduling.
+     * @param plugin The main plugin instance for scheduling and messages.
      */
-    public QrMapGuard(Plugin plugin) {
+    public QrMapGuard(MCDashboard plugin) {
         this.plugin = plugin;
         // The code is short-lived even if the item is never touched (for example while the player is AFK).
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            for (Player player : Bukkit.getOnlinePlayers()) QrMap.destroyExpired(player);
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (QrMap.destroyExpired(player)) player.sendMessage(plugin.message(player, "command.map.expired"));
+            }
         }, 20L, 40L);
     }
 
@@ -62,7 +64,8 @@ public final class QrMapGuard implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             // The event is cancelled, so the stack has been restored by now; if the server already discarded it there is
             // nothing left to clear, but the player still gets told that the map is gone.
-            if (!QrMap.destroyFor(player, false)) player.sendMessage("§7The MCDashboard QR map was destroyed.");
+            QrMap.destroyFor(player);
+            player.sendMessage(plugin.message(player, "command.map.destroyed"));
         });
     }
 
@@ -100,7 +103,8 @@ public final class QrMapGuard implements Listener {
         Inventory clicked = e.getClickedInventory();
         if (clicked == null) { // dropping it outside the window
             e.setCancelled(true);
-            QrMap.destroyFor(player, false);
+            QrMap.destroyFor(player);
+            player.sendMessage(plugin.message(player, "command.map.destroyed"));
             return;
         }
         boolean topIsPlayer = e.getView().getTopInventory().getType() == InventoryType.CRAFTING
@@ -111,7 +115,8 @@ public final class QrMapGuard implements Listener {
                 || e.getSlotType() == InventoryType.SlotType.RESULT;
         if (clickedContainer || shiftIntoContainer || crafting) {
             e.setCancelled(true);
-            QrMap.destroyFor(player, false);
+            QrMap.destroyFor(player);
+            player.sendMessage(plugin.message(player, "command.map.destroyed"));
         }
     }
 
@@ -126,7 +131,8 @@ public final class QrMapGuard implements Listener {
         InventoryType top = e.getView().getTopInventory().getType();
         if (top != InventoryType.CRAFTING && top != InventoryType.PLAYER) {
             e.setCancelled(true);
-            QrMap.destroyFor(player, false);
+            QrMap.destroyFor(player);
+            player.sendMessage(plugin.message(player, "command.map.destroyed"));
         }
     }
 
@@ -156,7 +162,8 @@ public final class QrMapGuard implements Listener {
         ItemStack hand = e.getPlayer().getInventory().getItem(e.getHand());
         if (!QrMap.isQrMap(hand)) return;
         e.setCancelled(true);
-        QrMap.destroyFor(e.getPlayer(), false);
+        QrMap.destroyFor(e.getPlayer());
+        e.getPlayer().sendMessage(plugin.message(e.getPlayer(), "command.map.destroyed"));
     }
 
     /**
@@ -186,7 +193,7 @@ public final class QrMapGuard implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent e) {
         e.getDrops().removeIf(QrMap::isQrMap);
-        QrMap.destroyFor(e.getEntity(), true);
+        QrMap.destroyFor(e.getEntity());
     }
 
     /**
@@ -196,7 +203,7 @@ public final class QrMapGuard implements Listener {
      */
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        QrMap.destroyFor(e.getPlayer(), true);
+        QrMap.destroyFor(e.getPlayer());
     }
 
     /**
@@ -207,7 +214,7 @@ public final class QrMapGuard implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         // A leftover from a crash or a server stop must not survive; the player can generate a new map.
-        QrMap.destroyFor(e.getPlayer(), true);
+        QrMap.destroyFor(e.getPlayer());
     }
 
     /**
@@ -218,7 +225,7 @@ public final class QrMapGuard implements Listener {
     @EventHandler
     public void onClose(InventoryCloseEvent e) {
         if (e.getPlayer() instanceof Player player && QrMap.isQrMap(player.getItemOnCursor())) {
-            QrMap.destroyFor(player, true);
+            QrMap.destroyFor(player);
         }
     }
 }

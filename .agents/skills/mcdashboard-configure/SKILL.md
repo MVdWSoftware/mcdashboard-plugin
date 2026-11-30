@@ -29,13 +29,18 @@ One file: `plugins/MCDashboard/config.yml` (`plugins/mcdashboard/` on Velocity).
 | `diagnostics` | opt-in error reports: an **unexpected** plugin error goes to MVdW's own error tracker, never a placeholder value or player data | `error-reports: false` |
 | bStats | anonymous usage metrics of the Spigot, BungeeCord and Velocity jars (opt-out in `plugins/BStats/config.yml`, `config.txt` on Velocity), never a server name, address, licence id or player value | on |
 | `stats` | also offer the plugin's own `%mcdashboard_*%` counters to the app | `offer-to-app: false` |
-| `messages` | `messages.prefix` (chat prefix, `&` codes) | MCDashboard prefix |
+| `messages` | `messages.prefix` (chat prefix, `&` codes) and `messages.language` (`auto` or `en`, `nl`, `fr`, `de`, `es`); the text lives in `locale/<language>.yml` | MCDashboard prefix; `auto` follows the player's client |
 | `license` | `license.id` (`mcl_...`) registered for this server's address in the portal | empty = free limits |
 | `network` | Velocity/BungeeCord only: backend federation and ping interval | written by the proxy plugins |
 
 `security.require-authentication` and `server.tls` interact: with pairing required, every response is `private` and no
 shared cache may store it. That is intended, not a bug. `security.allow-player-names: true` is an exception to pairing,
 not authentication: anyone who can reach the API can type a player's name and read that player's data and dashboards.
+
+Changing what the plugin says is not a `config.yml` change: the chat lines come from `plugins/MCDashboard/locale/en.yml`
+(and one file per language). The plugin writes them on the first start and only fills in missing files, so an owner's
+edits survive an upgrade. Every key has a bundled fallback; `messages.language: auto` uses the player's own client
+language, and PowerNukkitX has no client language in this API, so Bedrock players get `server.default-language`.
 
 ## Recipes
 

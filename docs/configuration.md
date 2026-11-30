@@ -101,6 +101,25 @@ A negative or invalid value counts as `0` and logs a warning.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `messages.prefix` | `&8[&bMCDashboard&8] &r` | Starts every chat message of `/mcdashboard` and the "a device was linked" notice. `&` colour codes work; empty sends plain messages. Normal text is grey, good news green and problems red. |
+| `messages.language` | `auto` | `auto` writes each message in the sender's own client language and uses `server.default-language` for the console and unsupported clients. An explicit `en`, `nl`, `fr`, `de` or `es` forces that language on every platform. |
+
+### Locale files
+
+The text itself is not in `config.yml`. On the first start the plugin writes one file per language to
+`plugins/MCDashboard/locale/` (`en.yml`, `nl.yml`, `fr.yml`, `de.yml`, `es.yml`), the same five languages a dashboard can
+be translated into ([dashboards.md](dashboards.md#languages)). Edit the copy in that folder to change the wording; the
+file bundled in the jar remains the fallback for every key you leave out or remove, so a partial translation is fine.
+A file you delete is written again on the next start. Restart after a change.
+
+Each file is a flat map of keys to text. `&` colour codes work. `{placeholders}` such as `{name}`, `{node}`, `{code}`,
+`{label}` or `{minutes}` are filled in by the plugin and must keep their spelling; the value itself is inserted after the
+colours are read, so a link or a player name containing `&` stays intact. A key that exists in no language is shown as the
+key, and an unknown language falls back to English. PowerNukkitX does not report a player's client language, so Bedrock
+players get `server.default-language`.
+
+`/mcdashboard about`, `link`, `qr`, `devices`, `revoke`, `developer`, `tunnel` and the "a device was linked" notice all
+come from these files, including the QR map's name and description. Console log lines and API error reasons stay in
+English: the app localises its own interface and reads error codes, not prose.
 
 ## `license`
 

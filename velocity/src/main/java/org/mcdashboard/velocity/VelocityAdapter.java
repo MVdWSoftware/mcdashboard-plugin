@@ -85,6 +85,11 @@ final class VelocityAdapter implements ProxyAdapter {
         return proxy.getPlayer(name).map(VelocityAdapter::view);
     }
 
+    @Override
+    public String locale(UUID player) {
+        return proxy.getPlayer(player).map(p -> p.getEffectiveLocale().getLanguage()).orElse(null);
+    }
+
     private static PlayerView view(Player p) {
         return new PlayerView(p.getUniqueId(), p.getUsername(), Math.max(0, p.getPing()),
                 p.getCurrentServer().map(c -> c.getServerInfo().getName()).orElse(""));

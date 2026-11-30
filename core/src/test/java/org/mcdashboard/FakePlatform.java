@@ -127,7 +127,7 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void notifyLinked(DeviceStore.Device device, String prefix) {
+    public void notifyLinked(DeviceStore.Device device, String prefix, Text text) {
         // nobody to tell
     }
 }

@@ -53,9 +53,11 @@ public final class QrMap {
      * @param owner The player who will own and be able to read this QR map.
      * @param text The URL or code encoded in the QR code.
      * @param expiresAtMs The epoch millisecond when this map stops being valid.
+     * @param displayName The item name, already in the owner's language.
+     * @param lore The item description, already in the owner's language.
      * @return A filled map ItemStack containing the QR code.
      */
-    public static ItemStack create(Player owner, String text, long expiresAtMs) {
+    public static ItemStack create(Player owner, String text, long expiresAtMs, String displayName, List<String> lore) {
         QrCode qr = QrCode.encode(text);
         MapView view = Bukkit.createMap(owner.getWorld());
         view.getRenderers().forEach(view::removeRenderer);
@@ -66,11 +68,8 @@ public final class QrMap {
         ItemMeta meta = item.getItemMeta();
         if (meta instanceof MapMeta map) {
             map.setMapView(view);
-            map.setDisplayName("§aMCDashboard link §7(scan with the app)");
-            long minutes = Math.max(1, (expiresAtMs - System.currentTimeMillis() + 59_999) / 60_000);
-            map.setLore(List.of(
-                    "§7Only you can read this.",
-                    "§7It self-destructs in " + minutes + " min or when dropped or stored."));
+            map.setDisplayName(displayName);
+            map.setLore(lore);
             map.getPersistentDataContainer().set(MARKER, PersistentDataType.BYTE, (byte) 1);
             map.getPersistentDataContainer().set(OWNER, PersistentDataType.STRING, owner.getUniqueId().toString());
             map.getPersistentDataContainer().set(EXPIRES, PersistentDataType.LONG, expiresAtMs);
@@ -130,10 +129,9 @@ public final class QrMap {
      * Removes every QR map from the player's inventory and cursor.
      *
      * @param player The player whose inventory to clear.
-     * @param quiet True to suppress the destruction message.
      * @return True if any maps were removed.
      */
-    public static boolean destroyFor(Player player, boolean quiet) {
+    public static boolean destroyFor(Player player) {
         boolean removed = false;
         ItemStack[] contents = player.getInventory().getContents();
         for (int i = 0; i < contents.length; i++) {
@@ -146,7 +144,6 @@ public final class QrMap {
             player.setItemOnCursor(new ItemStack(Material.AIR));
             removed = true;
         }
-        if (removed && !quiet) player.sendMessage("§7The MCDashboard QR map was destroyed.");
         return removed;
     }
 
@@ -172,7 +169,6 @@ public final class QrMap {
             player.setItemOnCursor(new ItemStack(Material.AIR));
             removed = true;
         }
-        if (removed) player.sendMessage("§7The MCDashboard QR map self-destructed.");
         return removed;
     }
 
