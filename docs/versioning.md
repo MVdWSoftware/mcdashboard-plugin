@@ -11,8 +11,9 @@ The app and the plugin are released separately, so every change must work across
   minimum with `426` and publishes the minimum as `minClientVersion`; the app also reads it from `/v1/info` and asks for an update
   before connecting.
 - **Forcing an update.** A plugin release that needs a newer app sets `ClientPolicy.BUILT_IN_MIN_CLIENT` to that app version. Owners
-  can raise it further with `security.min-client-version`, never lower it. The plugin never asks for a plugin update: an older plugin
-  just lacks features, and the app degrades.
+  can raise it further with `security.min-client-version`, never lower it. The plugin never forces a plugin update: an older plugin
+  just lacks features, and the app degrades. It only reports in the log and to admins in `/mcdashboard about` that a newer
+  release exists (`update-check`, which the owner can switch off).
 - **A plugin release is a `vX.Y.Z` tag.** `plugin.yml`, `nukkit/plugin.yml`, `velocity-plugin.json` and `bungee.yml` carry
   `${project.version}`, so the version in the poms is what a running plugin reports; the tag only points at the commit and
   must match the poms, which `.github/workflows/release.yml` checks before it publishes the jars.

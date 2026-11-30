@@ -216,6 +216,11 @@ public final class DashboardCommands {
         sender.send("§7More: §fhttps://mcdashboard.org §8| §fhttps://mcdashboard.org/en/docs/");
         if (sender.hasPermission(ADMIN_PERMISSION)) {
             detail(sender, "Admin: §f/" + label + " devices §7(your devices), §f/" + label + " developer§7, §f/" + label + " tunnel");
+            var update = core.updateAvailable();
+            if (update != null) {
+                detail(sender, "§eUpdate: §fv" + update.version() + "§7 is available (this server runs v"
+                        + core.pluginVersion() + "): §f" + update.url());
+            }
         }
     }
 

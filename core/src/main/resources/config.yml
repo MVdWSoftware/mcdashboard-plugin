@@ -155,6 +155,13 @@ developer:
 diagnostics:
   error-reports: false
 
+# Ask GitHub once a day whether a newer release exists (the first check is two minutes after startup). A newer release is
+# named in the log and shown to admins in /mcdashboard about; it never changes how the plugin runs. The request sends
+# nothing but a plain HTTPS call to api.github.com, which sees this server's address and the plugin version: no server
+# name, address, licence id or player data. Set enabled: false to switch the check off; no request is made then.
+update-check:
+  enabled: true
+
 # The Spigot jar reports anonymous usage metrics through bStats (plugin id 35535; BungeeCord 35536 and Velocity 35537):
 # server and player counts, server/Java versions, OS and country, and whether the web server, licence and tunnel are on
 # and which history backend is used. Never a server name, address, licence id or placeholder value. Disable it for all

@@ -16,6 +16,7 @@ served from <https://mcdashboard.org/assets/store/>.
 | `widgets.png` | Android and iOS home-screen widgets. |
 | `map.png` | A live map tile from the marketing site. |
 | `add-server.png` | The app's add-server sheet with a pairing code. |
+| `link.png` | The linking story: a real in-game screenshot of `/mcdashboard qr`, the app's add sheet opened by the code, and the paired dashboard. |
 
 ## Publishing
 
@@ -49,7 +50,9 @@ python3 docs/store-page/generate.py --publish  # also copies to the site's asset
 It needs Pillow and a checkout of `mcdashboard-server` next to `mcdashboard-plugin`, with `pnpm install` run in
 `mcdashboard-server/docs/website` (for the Tektur and Inter fonts). The app screenshots come from
 `mcdashboard-server/docs/website/src/assets/media/`, the same marketing images the site uses; refresh those there
-first if the app changed.
+first if the app changed. The linking images come from `mcdashboard-app`, not this repository: `ingame-qr` is a real
+Minecraft 26.3 client screenshot of `/mcdashboard qr` (`pnpm -C e2e ingame`: Xvfb, software OpenGL, a Paper 26.3 test
+server), and `link-add` and `link-paired` are app screens (`pnpm -C e2e exec playwright test -c playwright.site.config.ts linking`).
 
 ## Keeping it true
 

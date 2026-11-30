@@ -60,7 +60,8 @@ The tests drop and recreate the `mcd_*` tables in those databases: use throwaway
 
 1. Open an issue first for larger changes.
 2. Add or update tests; `mvn -B verify` must pass.
-3. Describe the behaviour change and add an entry under *Unreleased* in the changelog.
+3. Describe the behaviour change and add a changeset (`pnpm changeset`: the semver bump and one or two sentences for the
+   release notes; see [.changeset/README.md](.changeset/README.md)). Internal work (CI, tests, refactors) needs none.
 4. By contributing you agree your work is released under the [GNU AGPL v3 licence](LICENSE).
 
 ## Releasing
@@ -71,14 +72,14 @@ notes. The version comes from the poms, so the tag never sets it on its own: the
 `mvn help:evaluate -Dexpression=project.version` and stops when it differs from the tag, because `plugin.yml`,
 `nukkit/plugin.yml`, `velocity-plugin.json` and `bungee.yml` filter that same value into the jar a server runs.
 
-1. Make sure `mvn -B verify` passes on `main` and that everything you want to ship is under *Unreleased* in the changelog.
-2. Set the version in `pom.xml` **and in the `<parent>` block of every module pom** (`core`, `spigot`, `nukkit`,
-   `proxy-common`, `velocity`, `bungee`) to `X.Y.Z`, without `-SNAPSHOT`.
-3. In `CHANGELOG.md`, turn `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD`, start a new empty *Unreleased* section, and add
-   the comparison and release links at the bottom.
-4. `git commit` as `chore: release vX.Y.Z`, then `git tag -a vX.Y.Z -m "MCDashboard X.Y.Z"` and push both the branch and the
+1. Make sure `mvn -B verify` passes on `main` and that everything you want to ship has a changeset in `.changeset/`.
+2. Run `pnpm install && pnpm version-packages`. Changesets consumes the pending changesets into a `## X.Y.Z` section of
+   `CHANGELOG.md` and bumps `package.json`; `scripts/sync-version.sh` then sets that version in `pom.xml` **and in the
+   `<parent>` block of every module pom**, without `-SNAPSHOT`. Read the new changelog section and edit it if the notes
+   need it.
+3. `git commit` as `chore: release vX.Y.Z`, then `git tag -a vX.Y.Z -m "MCDashboard X.Y.Z"` and push both the branch and the
    tag. A tag with a pre-release part (`v1.1.0-rc1`) publishes a pre-release.
-5. Check the [Actions run](https://github.com/MVdWSoftware/mcdashboard-plugin/actions) and the
+4. Check the [Actions run](https://github.com/MVdWSoftware/mcdashboard-plugin/actions) and the
    [release page](https://github.com/MVdWSoftware/mcdashboard-plugin/releases): four jars named `MCDashboard-<name>-X.Y.Z.jar`
    and a `SHA256SUMS.txt`.
 

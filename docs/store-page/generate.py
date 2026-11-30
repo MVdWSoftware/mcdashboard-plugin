@@ -9,6 +9,9 @@ screenshots from the marketing site in the mcdashboard-server repository, next t
 - `assets/plan-*.png` the Free / App unlock / Server licence cards
 - `assets/btn-*.png` linked buttons (the FeatherBoard style: one flat brand-coloured image per link)
 - `assets/app.png`, `widgets.png`, `map.png`, `add-server.png` phone collages of the site's marketing images
+- `assets/link.png` the linking story: the in-game QR map and chat above the app's add sheet and the paired dashboard
+  (captured in mcdashboard-app: `pnpm -C e2e ingame` is a real Minecraft 26.3 client screenshot written as `ingame-qr`,
+  `tests/site/linking.spec.ts` writes `link-add` and `link-paired`)
 
 Pass `--publish` to also copy everything to the site (`docs/website/src/assets/store/`), which serves it at
 https://mcdashboard.org/assets/store/. That is what `listing.bbcode` points at.
@@ -220,6 +223,36 @@ def collage(name, files, width=300, gap=22, pad=26):
     finish(img, w, h).save(OUT / f"{name}.png")
 
 
+def step_badge(img, number, xy):
+    """A numbered brand-coloured circle on a card, at supersampled coordinates."""
+    d = ImageDraw.Draw(img)
+    x, y, r = xy[0], xy[1], 17 * SS
+    d.ellipse([x - r, y - r, x + r, y + r], fill=hexc(BRAND_LIGHT) + (255,), outline=(255, 255, 255, 235), width=3 * SS)
+    d.text((x, y + SS), str(number), font=font("tektur", 700, 20), fill=(255, 255, 255, 255), anchor="mm")
+
+
+def link_story(name="link", width=736, gap=22, pad=26):
+    """The in-game QR map on top, the app's add sheet and the paired dashboard beneath, numbered 1 to 3."""
+    game, game_mask = phone(Image.open(MEDIA / "ingame-qr.webp"), width - 2 * pad, radius=16)
+    phone_w = (width - 2 * pad - gap) // 2
+    add, add_mask = phone(Image.open(MEDIA / "link-add.webp"), phone_w)
+    paired, paired_mask = phone(Image.open(MEDIA / "link-paired.webp"), phone_w)
+    w = width
+    h = (2 * pad * SS + game.height + gap * SS + add.height) // SS
+    img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    placed = [(game, game_mask, pad * SS, pad * SS),
+              (add, add_mask, pad * SS, pad * SS + game.height + gap * SS),
+              (paired, paired_mask, pad * SS + add.width + gap * SS, pad * SS + game.height + gap * SS)]
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    for card, mask, x, y in placed:
+        ImageDraw.Draw(shadow).bitmap((x, y + 6 * SS), mask, fill=(0, 0, 0, 105))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(10 * SS)))
+    for number, (card, _, x, y) in enumerate(placed, start=1):
+        img.alpha_composite(card, (x, y))
+        step_badge(img, number, (x + 6 * SS, y + 6 * SS))
+    finish(img, w, h).save(OUT / f"{name}.png")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true",
@@ -244,13 +277,14 @@ def main():
         icon(name)
 
     plan("free", "Free", "Start here, forever", "€0", "forever", "#6b7280")
-    plan("app", "App unlock", "For players · one-time", "€4.99", "local app store price", "#3b82f6")
+    plan("app", "App unlock", "For players · one-time", "from €4.99", "one-time · varies by store, country and tax", "#3b82f6")
     plan("server", "Server licence", "For owners · 14-day trial", "from €4.99", "per month · per server", GOLD)
 
     collage("app", ["dashboard-modern.webp", "dashboard-minecraft.webp", "edit-mode.webp"])
     collage("widgets", ["home-widgets-android.webp", "home-widgets-ios.webp"], width=320)
     collage("map", ["world-map.webp"], width=360)
     collage("add-server", ["add-server.webp"], width=360)
+    link_story()
 
     if args.publish:
         PUBLISH.mkdir(parents=True, exist_ok=True)

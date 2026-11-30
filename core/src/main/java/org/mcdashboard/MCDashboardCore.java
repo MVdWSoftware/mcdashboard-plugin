@@ -14,6 +14,7 @@ import org.mcdashboard.platform.Platform;
 import org.mcdashboard.stats.PluginStats;
 import org.mcdashboard.stats.SetupSummary;
 import org.mcdashboard.tunnel.TunnelClient;
+import org.mcdashboard.update.UpdateCheck;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -31,6 +32,7 @@ public final class MCDashboardCore {
     private Settings settings;
     private Services services;
     private ErrorReporter errorReporter;
+    private UpdateCheck updateCheck;
     private volatile boolean developerMode;
     private final PluginStats stats = new PluginStats(java.time.Clock.systemUTC());
 
@@ -61,6 +63,11 @@ public final class MCDashboardCore {
         errorReporter = ErrorReporter.start(settings.errorReports(), platform.pluginVersion(), log);
         developerMode = files.developerMode(settings.developerMode());
         stats.version(platform.pluginVersion()).licensed(settings.licenseId() != null);
+        // Opt-out: say so in the log when GitHub has a newer release; when disabled, no request is made at all.
+        if (settings.updateCheck()) {
+            updateCheck = new UpdateCheck(platform.pluginVersion(), UpdateCheck.GITHUB_RELEASES, log);
+            updateCheck.start();
+        }
         if (!settings.enabled()) {
             log.warning("The web server is disabled. Set server.enabled to true in config.yml and restart.");
             return;
@@ -74,6 +81,7 @@ public final class MCDashboardCore {
     /** Stops all services. */
     public void stop() {
         if (services != null) services.stop();
+        if (updateCheck != null) updateCheck.close();
         if (errorReporter != null) errorReporter.close();
     }
 
@@ -105,6 +113,15 @@ public final class MCDashboardCore {
      */
     public String pluginVersion() {
         return platform.pluginVersion();
+    }
+
+    /**
+     * The newest MCDashboard release, when the update check has found one newer than this server's version.
+     *
+     * @return The newer release, or null when the check is off, has not answered yet, or this is the newest version.
+     */
+    public UpdateCheck.Release updateAvailable() {
+        return updateCheck == null ? null : updateCheck.available();
     }
 
     /** Whether developer mode is currently active.

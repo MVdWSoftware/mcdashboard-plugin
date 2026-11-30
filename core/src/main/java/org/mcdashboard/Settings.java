@@ -33,7 +33,7 @@ record Settings(boolean enabled, String name, String defaultLanguage, String pub
                 List<Map<String, Object>> verifyKeys, boolean backgroundEnabled, int backgroundRequestsPerMinute, boolean offerStatsToApp,
                 int maxDashboards, int maxTiles, String chatPrefix,
                 String licenseApiUrl, String licenseHost, int licenseHeartbeatMinutes, boolean errorReports,
-                boolean pushEnabled) {
+                boolean pushEnabled, boolean updateCheck) {
 
     static final String DEFAULT_CHAT_PREFIX = "&8[&bMCDashboard&8] &r";
 
@@ -108,7 +108,8 @@ record Settings(boolean enabled, String name, String defaultLanguage, String pub
                 blankToNull(cfg.getString("license.host", "")),
                 Math.max(0, cfg.getInt("license.heartbeat-minutes", 60)),
                 cfg.getBoolean("diagnostics.error-reports", false),
-                cfg.getBoolean("push.enabled", true));
+                cfg.getBoolean("push.enabled", true),
+                cfg.getBoolean("update-check.enabled", true));
     }
 
     /** {@code limits.max-*}: a whole number of at least 1 caps, 0 (or absent) means no cap; negatives and garbage become 0. */

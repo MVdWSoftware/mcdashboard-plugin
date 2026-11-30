@@ -1,0 +1,14 @@
+{
+  "name": "mcdashboard-plugin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Version and changelog tracking for the MCDashboard plugin (Maven). The poms carry the same version; scripts/sync-version.sh keeps them equal.",
+  "license": "AGPL-3.0-or-later",
+  "packageManager": "pnpm@11.9.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "changeset": "changeset",
+    "version-packages": "changeset version && scripts/sync-version.sh"
+  },
+  "devDependencies": { "@changesets/cli": "^3.0.3" }
+}
