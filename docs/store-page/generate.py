@@ -4,6 +4,7 @@ Run from anywhere: `python3 docs/store-page/generate.py` (needs Pillow). It read
 screenshots from the marketing site in the mcdashboard-server repository, next to this one, and writes:
 
 - `assets/logo.png` (the transparent SpigotMC banner, copied from `docs/spigotmc/logo.png`)
+- `assets/app-icon.png` the 128px square app thumbnail (the blue app icon, from `docs/spigotmc/icon-512.png`)
 - `assets/sec-*.png` section headers (`[IMG]` above a block of text)
 - `assets/ic-*.png` 40px feature tiles, inline before a feature line
 - `assets/plan-*.png` the Free / App unlock / Server licence cards
@@ -48,6 +49,12 @@ def canvas(w, h, bg=None):
 
 def finish(img, w, h):
     return img.resize((w, h), Image.Resampling.LANCZOS)
+
+
+def app_icon(size=128):
+    """The app's square icon: the blue MCDashboard mark, small enough to read as a thumbnail in the listing."""
+    img = Image.open(SERVER / "docs/spigotmc/icon-512.png").convert("RGB")
+    img.resize((size, size), Image.Resampling.LANCZOS).save(OUT / "app-icon.png", optimize=True)
 
 
 def vertical_gradient(w, h, top, bottom):
@@ -228,6 +235,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
 
     shutil.copyfile(SERVER / "docs/spigotmc/logo.png", OUT / "logo.png")
+    app_icon()
 
     for name, label in (("features", "Features"), ("app", "The app"), ("pricing", "Free vs paid"),
                         ("install", "Getting started"), ("about", "About")):

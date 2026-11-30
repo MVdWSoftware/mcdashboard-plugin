@@ -7,6 +7,7 @@ served from <https://mcdashboard.org/assets/store/>.
 | Image | Used for |
 | --- | --- |
 | `logo.png` | The transparent banner at the top (copied from the site's `docs/spigotmc/logo.png`). |
+| `app-icon.png` | The 128px square app thumbnail (blue background, same mark as the app icon) next to the store badges at the top. |
 | `sec-*.png` | Section headers: Features, The app, Free vs paid, Getting started, About. |
 | `ic-*.png` | The 40px feature tiles (live, shield, lock, chart, widgets, map, layout, network), inline before each feature line. |
 | `plan-*.png` | The Free, App unlock and Server licence cards above their comparison lists. |
