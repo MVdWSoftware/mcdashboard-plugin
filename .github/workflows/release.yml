@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           for jar in $JARS; do
-            if jar tf "$jar" | grep -vE '^(org/mcdashboard/|META-INF/|dashboards/|lang/|nukkit/|proxy/|skills/|[a-z-]+\.(yml|json)|org/$|dashboards/$|lang/$|nukkit/$|proxy/$)'; then
+            if jar tf "$jar" | grep -vE '^(org/mcdashboard/|META-INF/|dashboards/|lang/|locale/|nukkit/|proxy/|skills/|[a-z-]+\.(yml|json)|org/$|dashboards/$|lang/$|locale/$|nukkit/$|proxy/$)'; then
               echo "::error::unexpected entries in $jar (nothing may be shaded)"; exit 1
             fi
           done
