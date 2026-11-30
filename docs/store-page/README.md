@@ -1,17 +1,24 @@
-# Store page (SpigotMC)
+# Store page
 
-The listing for the MCDashboard resource: [`listing.bbcode`](listing.bbcode) is the whole description, ready to
-paste into the SpigotMC resource editor's BBCode mode. The images it references live in [`assets/`](assets) and are
-served from <https://mcdashboard.org/assets/store/>.
+Two renderings of the same listing:
+
+- [`listing.bbcode`](listing.bbcode) is the whole description, ready to paste into the SpigotMC resource editor's
+  BBCode mode.
+- [`listing.md`](listing.md) is the Markdown version for sites that only accept Markdown (GitHub-style renderers).
+  Keep it in sync with `listing.bbcode` when the copy changes.
+
+Both reference the same images; they live in [`assets/`](assets) and are served from
+<https://mcdashboard.org/assets/store/>.
 
 | Image | Used for |
 | --- | --- |
 | `logo.png` | The transparent banner at the top (copied from the site's `docs/spigotmc/logo.png`). |
 | `app-icon.png` | The 128px square app thumbnail (blue background, same mark as the app icon). It is uploaded separately as the resource icon, not placed in the description. |
-| `sec-*.png` | Section headers: Features, The app, Free vs paid, Getting started, About. |
+| `sec-*.png` | Section headers: Features, The app, Free vs paid, Getting started, About. BBCode listing only; the Markdown listing uses real `##` headings instead. |
 | `ic-*.png` | The 40px feature tiles (live, shield, lock, chart, widgets, map, layout, network), inline before each feature line. |
 | `plan-*.png` | The Free, App unlock and Server licence cards above their comparison lists. |
 | `badge-*.png` | The official Google Play and App Store badges (static; `badge-*-nl.png` are the Dutch variants), linked to the store listings. |
+| `badge-*-sm.png` | The 40px-high versions of those badges, used once at the top of the listing so the store links do not dominate the page. |
 | `btn-*.png` | The linked buttons, three per row, FeatherBoard style. |
 | `app.png` | Three app screens: dashboard, Minecraft style, edit mode. |
 | `widgets.png` | Android and iOS home-screen widgets. |
@@ -40,6 +47,20 @@ old one. A URL that returned 404 before the deploy was live is cached too, which
 rows are plain lines with `✔`/`—` markers and the install steps are plain lines with their own numbers. Each of
 those lines carries its own `[SIZE]` tag, so there is no multi-line block the parser can group. Do not reintroduce
 `[LIST]` or `[TABLE]` without checking the rendered resource page.
+
+## Markdown version
+
+`listing.md` mirrors `listing.bbcode` line for line, with Markdown-native choices where BBCode had hacks:
+
+- The `sec-*.png` header images become real `##` headings (and `#` for the hero title); feature headlines are
+  bold lines with the `ic-*.png` icon inline, as in the BBCode listing.
+- Centered blocks use `<div align="center">`. Renderers that strip HTML lose the centering but keep the images,
+  links and text, so nothing breaks.
+- The `[MEDIA=youtube]` embed is a plain link with the YouTube thumbnail
+  (`https://img.youtube.com/vi/<id>/hqdefault.jpg`), because Markdown has no video embed.
+- The plan rows keep the `✔`/`—` bullet form so both listings read the same; the install steps use an ordered
+  list, which Markdown parses correctly (unlike SpigotMC's `[LIST=1]`).
+- Code-y text (`config.yml`, `/mcdashboard link`, `MCDashboard-<version>.jar`) is in backticks.
 
 ## Regenerating the images
 
