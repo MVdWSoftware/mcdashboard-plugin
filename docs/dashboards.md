@@ -182,12 +182,16 @@ items:
 
 ### Action tiles
 
+*Since plugin 1.1.0 (app 1.1.0).*
+
 `button` and `switch` tiles run an [action](actions.md) instead of showing a value:
 `- { action: restart-warning, widget: button, column: 0, row: 4, width: 2, height: 1 }`. They need no `placeholder` (a `switch` can
 name one to show its state). The plugin only sends them to an app that asks for them, for an action the player may run, so
 an older app simply does not see these tiles. They are not available in developer uploads yet.
 
 ### Tap for more: `detail`
+
+*Since plugin 1.1.0 (app 1.1.0).*
 
 A tile can open a dialog when the player taps it, in the same card style, with more tiles of its own: a history chart behind a
 gauge, the buttons that belong to a number.

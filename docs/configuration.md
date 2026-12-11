@@ -132,6 +132,8 @@ English: the app localises its own interface and reads error codes, not prose.
 
 ## `actions`
 
+*Since plugin 1.1.0.*
+
 Lets a paired device run the commands you list in `actions.yml`; see [actions.md](actions.md).
 
 | Key | Default | Meaning |
@@ -140,6 +142,8 @@ Lets a paired device run the commands you list in `actions.yml`; see [actions.md
 | `requests-per-minute` | `30` | Actions one device may start per minute (1-600). |
 
 ## `push`
+
+*Since plugin 1.0.1.*
 
 Push notifications to the app, for licensed servers ([details](push.md)).
 
@@ -168,6 +172,8 @@ the id verifies is decided by the app and the portal, never by the plugin, and `
 | `error-reports` | `false` | Opt-in. When on, an **unexpected** plugin error (an uncaught exception or a failed start) is sent to MVdW's own GlitchTip (`monitor.mvdw-software.com`): the exception type, message and stack trace, the plugin version and `startup`/`uncaught`. Placeholder values, player names, server addresses and e-mail addresses are never sent, and a placeholder that does not resolve is not reported (those stay in the server log). Reports are deduplicated (one per error a minute, at most 20 an hour), kept 30 days and stored on MVdW's server in the EU. Off by default; see the [privacy statement](https://mcdashboard.org/en/privacy-statement/). |
 
 ## `update-check`
+
+*Since plugin 1.0.1.*
 
 | Key | Default | Meaning |
 | --- | --- | --- |

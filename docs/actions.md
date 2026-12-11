@@ -1,5 +1,7 @@
 # Actions: buttons and switches that run commands
 
+> **Since:** plugin 1.1.0, app 1.1.0, MCDashboard-proxy 1.1.0.
+
 An action is a command you let a paired device run from a **button** or a **switch** on a dashboard: save the world, warn
 about a restart, add somebody to the whitelist, toggle maintenance mode. Nothing runs until you turn it on and list the
 action yourself.
@@ -100,7 +102,7 @@ the console and skipped, the others still work.
 - A retry is safe: the app sends a `requestId`, and the same one within 60 seconds returns the first answer and runs nothing.
 - A run waits at most 5 seconds for the server's main thread; after that the app is told `504`.
 - Through a [proxy or tunnel](reverse-proxy.md) actions are only offered when that proxy reports that it carries them.
-  MCDashboard-proxy 0.2 and later does: it routes `GET /v1/actions` and `POST /v1/actions/{id}` without caching them, forwards the app's
+  MCDashboard-proxy 1.1.0 and later does: it routes `GET /v1/actions` and `POST /v1/actions/{id}` without caching them, forwards the app's
   `X-MCDashboard-Accept` header and caches dashboards with and without action tiles apart. Behind an older proxy a server shows no actions.
 - The `actions` feature is only in `/v1/info` when the switch is on and at least one action is valid.
 

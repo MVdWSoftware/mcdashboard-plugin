@@ -25,3 +25,15 @@ The app and the plugin are released separately, so every change must work across
 New response fields are additive and optional; a field is never removed or given a new meaning within a `protocol`.
 Code: `ApiContext.PROTOCOL` and `FEATURES`, `ClientPolicy`, `ProxyLink` and `TunnelClient.PROTOCOL`, and in the app
 `checkCompatibility`, `hasFeature` (`packages/protocol`).
+
+## Which release added what
+
+| Feature (`/v1/info` `features`) | Plugin | App | MCDashboard-proxy |
+|---|---|---|---|
+| `push` | 1.0.1 | 1.0.1 | 1.0.1 |
+| `actions`: button and switch tiles, [actions.md](actions.md) | 1.1.0 | 1.1.0 | 1.1.0 |
+| Tap for more (`detail` on a tile, [dashboards.md](dashboards.md#tap-for-more-detail)) | 1.1.0 | 1.1.0 | not needed (part of the dashboard) |
+| Output capture on Paper, PowerNukkitX, Velocity and BungeeCord | 1.1.0 | 1.1.0 | not needed |
+| Watch cards (Apple Watch, Wear OS) | not needed | 1.1.0 | not needed |
+
+Older releases than the one listed simply lack the feature; nothing else changes (see the rules above).

@@ -1,5 +1,7 @@
 # Push notifications
 
+> **Since:** plugin 1.0.1, app 1.0.1, MCDashboard-proxy 1.0.1.
+
 Licensed servers can push notifications to the paired devices of the MCDashboard app, also while the app is closed. The
 server watches alert rules the app asked for and the notification travels through the portal to Google (Android) or Apple
 (iOS). Since 1.0.1.
