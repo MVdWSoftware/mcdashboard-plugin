@@ -112,8 +112,9 @@ public final class DashboardStore {
         List<Map<String, Object>> items = new ArrayList<>();
         for (Dashboard.Item item : dashboard.items()) {
             Map<String, Object> map = new LinkedHashMap<>();
-            map.put("placeholder", item.placeholder());
+            if (item.placeholder() != null) map.put("placeholder", item.placeholder());
             if (item.placeholders().size() > 1) map.put("placeholders", item.placeholders());
+            if (item.action() != null) map.put("action", item.action());
             map.put("widget", item.widget());
             if (item.title() != null) map.put("title", item.title().resolve(List.of(), "en"));
             if (item.icon() != null) map.put("icon", item.icon());

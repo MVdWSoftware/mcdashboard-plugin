@@ -48,6 +48,8 @@ public final class HttpApi implements HttpHandler {
      * resolves it to a UUID; a valid bearer token always wins and this header is then ignored.
      */
     public static final String PLAYER_HEADER = "X-MCDashboard-Player";
+    /** Header in which the app lists the optional tile kinds it can draw, such as {@code actions}; an app that omits it never receives them. */
+    public static final String ACCEPT_HEADER = "X-MCDashboard-Accept";
     /** A Minecraft name is at most 16 characters; some platforms allow a little more, so leave room without accepting a paragraph. */
     static final int MAX_PLAYER_NAME = 32;
     private static final String PLACEHOLDER = "/v1/placeholders/";
@@ -72,6 +74,7 @@ public final class HttpApi implements HttpHandler {
     /** The features the reverse-tunnel proxy can carry; null when no tunnel uses this API (or it is the public listener). */
     private volatile Supplier<Set<String>> proxyFeatures;
     private volatile PushRoutes push;
+    private volatile ActionRoutes actionRoutes;
     /** How long the dashboard language list is reused; matches the {@code max-age} of the info response. */
     private static final long LANGUAGES_TTL_MS = 60_000;
     /** The cached dashboard languages and when they were read; null before the first info request. */
@@ -209,6 +212,18 @@ public final class HttpApi implements HttpHandler {
      */
     public HttpApi push(org.mcdashboard.push.PushService service) {
         this.push = service == null ? null : new PushRoutes(service);
+        return this;
+    }
+
+    /**
+     * Offers the actions of {@code actions.yml}: the {@code actions} feature in {@code /v1/info}, {@code /v1/actions} and
+     * the action tiles of the dashboards.
+     *
+     * @param service The action service; without it (or without any action) the routes answer 404.
+     * @return This API.
+     */
+    public HttpApi actions(org.mcdashboard.action.ActionService service) {
+        this.actionRoutes = service == null ? null : new ActionRoutes(service, ctx.defaultLanguage());
         return this;
     }
 
@@ -386,19 +401,27 @@ public final class HttpApi implements HttpHandler {
         } else if (get && path.startsWith(HISTORY)) {
             placeholders.history(ex, path.substring(HISTORY.length()), player);
         } else if (get && path.equals("/v1/dashboards")) {
-            dashboards.list(ex, player);
+            dashboards.list(ex, player, actionsFor(ex));
         } else if (method.equals("POST") && path.equals("/v1/dashboards")) {
             dashboards.upload(ex, who);
         } else if (get && path.startsWith(DASHBOARD)) {
-            dashboards.one(ex, path.substring(DASHBOARD.length()), player);
+            dashboards.one(ex, path.substring(DASHBOARD.length()), player, actionsFor(ex));
         } else if (get && path.equals("/v1/dashboard")) {
-            dashboards.first(ex, player);
+            dashboards.first(ex, player, actionsFor(ex));
         } else if (path.equals(PushRoutes.PATH) && push != null) {
             if (who.isEmpty()) {
                 error(ex, 401, "authentication required");
                 return;
             }
             push.handle(ex, who.get().deviceId());
+        } else if ((path.equals(ActionRoutes.PATH) || path.startsWith(ActionRoutes.PATH + "/")) && actionRoutes != null
+                && actionsReachable(ex)) {
+            // A typed player name is not an identity: only a paired device may run anything.
+            if (who.isEmpty()) {
+                error(ex, 401, "authentication required");
+                return;
+            }
+            actionRoutes.handle(ex, path, who.get().deviceId(), player);
         } else if (method.equals("DELETE") && path.equals("/v1/devices/self")) {
             if (who.isEmpty()) {
                 error(ex, 401, "authentication required");
@@ -409,6 +432,28 @@ public final class HttpApi implements HttpHandler {
         } else {
             error(ex, 404, "not found");
         }
+    }
+
+    /**
+     * The action service when this request may be shown action tiles: the actions exist, the connection can carry them and
+     * the client says it can draw them ({@code X-MCDashboard-Accept: actions}). Null otherwise, so an older app never
+     * receives a tile it cannot show.
+     */
+    private org.mcdashboard.action.ActionService actionsFor(HttpExchange ex) {
+        ActionRoutes routes = actionRoutes;
+        if (routes == null || !routes.available() || !actionsReachable(ex)) return null;
+        String accept = ex.getRequestHeaders().getFirst(ACCEPT_HEADER);
+        return accept != null && java.util.Arrays.stream(accept.split(",")).anyMatch(f -> f.trim().equalsIgnoreCase("actions"))
+                ? routes.service() : null;
+    }
+
+    /**
+     * Whether the actions can be used on this connection: through a proxy only when that proxy carries them (it does not
+     * cache or forward POSTs it does not know), so a request that arrived through an older proxy gets no actions.
+     */
+    private boolean actionsReachable(HttpExchange ex) {
+        return ProxyLink.reachable("actions", ex.getRequestHeaders().getFirst(ProxyLink.HEADER),
+                ex.getRequestHeaders().getFirst(ProxyLink.FEATURES_HEADER), proxyFeatures);
     }
 
     /** The player name a client typed, or null when it sent none; refused when it could never be a name. */
@@ -448,6 +493,8 @@ public final class HttpApi implements HttpHandler {
         if (assertions != null) features.add("client-verification");
         PushRoutes pushRoutes = push;
         if (pushRoutes != null && pushRoutes.available()) features.add("push");
+        ActionRoutes actions = actionRoutes;
+        if (actions != null && actions.available()) features.add("actions");
         boolean allowPlayerNames = ctx.allowPlayerNames();
         if (allowPlayerNames) features.add("player-names");
         // Through a proxy, only what that proxy can carry is usable: an older proxy reports nothing and hides the rest.

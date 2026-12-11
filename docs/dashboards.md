@@ -180,6 +180,48 @@ items:
     ```
     It is left out entirely when nothing valid is left.
 
+### Action tiles
+
+`button` and `switch` tiles run an [action](actions.md) instead of showing a value:
+`- { action: restart-warning, widget: button, column: 0, row: 4, width: 2, height: 1 }`. They need no `placeholder` (a `switch` can
+name one to show its state). The plugin only sends them to an app that asks for them, for an action the player may run, so
+an older app simply does not see these tiles. They are not available in developer uploads yet.
+
+### Tap for more: `detail`
+
+A tile can open a dialog when the player taps it, in the same card style, with more tiles of its own: a history chart behind a
+gauge, the buttons that belong to a number.
+
+```yaml
+items:
+  - placeholder: tps
+    widget: gauge
+    title: TPS
+    detail:
+      title: Performance                  # optional; the tile's own title otherwise
+      items:                              # the same items as a dashboard, on their own four-column grid
+        - { placeholder: tps, widget: area, column: 0, row: 0, width: 4, height: 3 }
+        - { placeholder: mspt, widget: stat, column: 0, row: 3, width: 2, height: 1 }
+        - { action: save-all, widget: button, column: 2, row: 3, width: 2, height: 1 }
+  - { placeholder: online, widget: number, detail: auto }   # the app builds a large chart with its range
+```
+
+- `detail: auto` has no tiles: the app draws a large chart of the tile's placeholder with a range picker, the current value and its
+  trend. It only does that when the placeholder is numeric and has [history](history.md); otherwise the tile is not tappable. It is
+  opt-in so no existing dashboard changes.
+- `detail: some-dashboard` fills the dialog with the first 12 tiles of another dashboard file (`dashboards/some-dashboard.yml`). That
+  dashboard needs no permission for the player to be used this way; what counts is what its tiles let the player read or run. To keep
+  it from also showing up as a tab, grant `mcdashboard.dashboard.some-dashboard` to nobody. A tile in it has no detail of its own, and a
+  name that matches no dashboard leaves the tile untappable.
+- Tiles in a detail count toward the app's tile limit of the dashboard (`limits.max-tiles` and the free tier's twelve), together with the
+  tile that opens them: a tile that fits but whose detail does not opens a smaller dialog.
+- An inline detail holds at most 12 tiles and cannot contain another detail. Its layout is checked like the dashboard's
+  (`the detail of tile 1: tiles 1 and 2 overlap ...`).
+- A player only gets the detail tiles they may read (placeholder permissions) and run (action permissions); a detail with nothing
+  left is not offered. The app reads the detail's values only while the dialog is open.
+- Action tiles in a detail only reach an app that asks for them, like on the dashboard. A tile that runs an action has no detail.
+- The home-screen widgets ignore `detail`, and developer uploads cannot contain it yet.
+
 ### More widgets
 
 Besides `number`, `gauge`, `progress`, `list`, `area` and the others, the app has: `sky` (a day/night sky; placeholder 1

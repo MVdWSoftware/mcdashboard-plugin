@@ -195,6 +195,14 @@ license:
   # Minutes between reports; 0 turns them off.
   heartbeat-minutes: 60
 
+actions:
+  # Lets a paired device run the commands you list in actions.yml (buttons and switches on a dashboard). Off by default:
+  # nothing can be run until you set this to true. Every run is checked against the paired player's permission, the
+  # action's argument types and cooldown, and written to audit.log. See actions.yml and docs/actions.md.
+  enabled: false
+  # How many actions one device may start per minute.
+  requests-per-minute: 30
+
 push:
   # Push notifications to the app (alert rules the app asks this server to watch, delivered even when the app is closed).
   # Only for licensed servers: the notifications travel through the portal (license.api-url), end-to-end encrypted, so

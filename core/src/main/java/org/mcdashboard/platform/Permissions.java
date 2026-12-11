@@ -38,6 +38,17 @@ public interface Permissions {
      */
     void addPermissions(Collection<String> nodes);
 
+    /**
+     * Main thread: watches the permission nodes of the actions. A server that treats an unknown node as granted to
+     * operators must not do that here: an action runs a command, so it is off until the owner grants its node, like a
+     * dashboard. The default only watches the nodes.
+     *
+     * @param nodes The permission nodes of the actions.
+     */
+    default void addActionPermissions(Collection<String> nodes) {
+        addPermissions(nodes);
+    }
+
     /** A dashboard was written by the app: register its permission and refresh the online players' snapshots. */
     void dashboardsChanged();
 }

@@ -19,6 +19,9 @@ get() { docker run --rm --network $NET curlimages/curl -s -A 'MCDashboard/1.0.0 
 val() { # host id -> v, vb or vs of the first record of /v1/values
   get "$1" "/v1/values?ids=$2" | python3 -c "import json,sys; r=json.load(sys.stdin)[0]; print(r.get('vb', r.get('v', r.get('vs'))))" | tr 'A-Z' 'a-z'
 }
+code() { # host path -> the HTTP status of one request (the app's User-Agent, no token)
+  docker run --rm --network $NET curlimages/curl -s -o /dev/null -w '%{http_code}' -A 'MCDashboard/1.0.0 (android)' "http://$1:1553$2"
+}
 yml_version() { # <jar> <plugin.yml> -> the version the server will report
   unzip -p "$1" "$2" | sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' | head -1
 }
@@ -42,6 +45,12 @@ run
 wait_for 180 test -f pnx/plugins/MCDashboard/config.yml
 docker stop mcd-smoke-pnx >/dev/null
 sed -i '0,/enabled: false/s//enabled: true/; s/mode: self-signed/mode: off/; s/require-authentication: true/require-authentication: false/; s/offer-to-app: false/offer-to-app: true/' pnx/plugins/MCDashboard/config.yml
+# Actions are on, with one console action: the platform has to start them and serve the route (running one needs a paired player).
+sed -i '/^actions:/,/^[a-z]/ s/enabled: false/enabled: true/' pnx/plugins/MCDashboard/config.yml
+sed -i 's/^actions: {}/actions:\n  list:\n    command: "list"/' pnx/plugins/MCDashboard/actions.yml
+# Actions are on, with one console action: this checks that the platform starts them and serves the route (a run needs a paired player).
+sed -i '/^actions:/,/^[a-z]/ s/enabled: false/enabled: true/' pnx/plugins/MCDashboard/config.yml
+sed -i 's/^actions: {}/actions:\n  list:\n    command: "list"/' pnx/plugins/MCDashboard/actions.yml
 
 # Pass 2: run and read the API the way the app does.
 run
@@ -53,6 +62,9 @@ check "powernukkitx plugin enabled" "$(docker logs mcd-smoke-pnx 2>&1 | grep -c 
 check "powernukkitx /v1/info plugin" "$(get mcd-smoke-pnx /v1/info | python3 -c 'import json,sys; print(json.load(sys.stdin)["plugin"])')" MCDashboard
 check "powernukkitx /v1/info server" "$(get mcd-smoke-pnx /v1/info | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')" PowerNukkitX
 check "powernukkitx reports its jar's version" "$(get mcd-smoke-pnx /v1/info | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')" "$(yml_version pnx/plugins/MCDashboard-Nukkit.jar plugin.yml)"
+check "powernukkitx started its actions" "$(docker logs mcd-smoke-pnx 2>&1 | grep -c '1 action(s) offered' || true)" 1
+check "powernukkitx offers actions" "$(get mcd-smoke-pnx /v1/info | python3 -c 'import json,sys; print("actions" in json.load(sys.stdin)["features"])')" True
+check "powernukkitx serves the actions route (401 without a paired device)" "$(code mcd-smoke-pnx /v1/actions)" 401
 check "powernukkitx online" "$(val mcd-smoke-pnx online)" 0
 check "powernukkitx max_players is not negative" "$(val mcd-smoke-pnx max-players | grep -c -- '^-' || true)" 0
 check "powernukkitx tps is a number" "$(val mcd-smoke-pnx tps | grep -cE '^[0-9]+(\.[0-9]+)?$' || true)" 1

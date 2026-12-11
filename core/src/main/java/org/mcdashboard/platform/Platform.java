@@ -125,6 +125,21 @@ public interface Platform {
      */
     ScheduledTask runSyncRepeating(Runnable task, long ticks);
 
+    /**
+     * Runs a command as the server console, or as an online player, on the main thread and reports what came of it.
+     * The command is already complete and validated by the core: it holds no client text that was not checked against an
+     * action's arguments. Platforms that can read the command's feedback (Paper) return it as {@link CommandResult#captured};
+     * the others say it was only sent. The default is for platforms that cannot run commands.
+     *
+     * @param command    The command line, without a leading slash.
+     * @param playerUuid The player to run it as, or null for the console.
+     * @param capture    Whether the caller wants the command's feedback, when the platform can provide it.
+     * @return The result, completed on the main thread (or the proxy's scheduler); never null.
+     */
+    default java.util.concurrent.CompletableFuture<CommandResult> runCommand(String command, String playerUuid, boolean capture) {
+        return java.util.concurrent.CompletableFuture.completedFuture(CommandResult.failed("this platform cannot run commands"));
+    }
+
     /** Tells the player in game that a device was linked, with the way to undo it; {@code prefix} starts each line (colour codes as §).
      *
      * @param device The device that was linked.

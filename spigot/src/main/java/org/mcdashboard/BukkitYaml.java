@@ -5,26 +5,39 @@
 package org.mcdashboard;
 
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.mcdashboard.config.YamlCodec;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.error.YAMLException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Bukkit's own YAML reader and writer, turned into the plain maps and lists the core works with. */
+/**
+ * The server's own SnakeYAML reader and Bukkit's writer, turned into the plain maps and lists the core works with.
+ *
+ * <p>The file is read as written. Bukkit's {@code YamlConfiguration} would split every key at its dots into nested
+ * sections, which silently breaks the files whose keys contain dots: the message catalogue ({@code command.link.self}, and
+ * {@code command.usage} next to {@code command.usage.arguments}, where one section replaces the other's text) and the permission
+ * nodes that are keys in {@code security.min-interval-permissions}.
+ */
 final class BukkitYaml implements YamlCodec {
     @Override
     public Map<String, Object> parse(String yaml) {
-        YamlConfiguration config = new YamlConfiguration();
         try {
-            config.loadFromString(yaml);
-        } catch (InvalidConfigurationException e) {
+            Object loaded = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+            if (loaded == null) return new LinkedHashMap<>();
+            if (!(loaded instanceof Map<?, ?> map)) throw new IllegalArgumentException("the document is not a mapping");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> out = (Map<String, Object>) plain(map);
+            return out;
+        } catch (YAMLException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        return toMap(config);
     }
 
     @Override

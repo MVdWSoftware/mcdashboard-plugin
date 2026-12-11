@@ -130,6 +130,15 @@ English: the app localises its own interface and reads error codes, not prose.
 | `host` | empty | The address players connect to. Empty: derived from `server.public-url`, then the first `server.endpoints` entry. |
 | `heartbeat-minutes` | `60` | How often the plugin reports the licence and this address; `0` turns it off. |
 
+## `actions`
+
+Lets a paired device run the commands you list in `actions.yml`; see [actions.md](actions.md).
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `false` | Nothing can be run until this is `true`. |
+| `requests-per-minute` | `30` | Actions one device may start per minute (1-600). |
+
 ## `push`
 
 Push notifications to the app, for licensed servers ([details](push.md)).

@@ -123,6 +123,40 @@ final class NukkitPlatform implements Platform {
         return handler::cancel;
     }
 
+    /** Runs the command as the console (its feedback collected when wanted) or as an online player (whose feedback goes to the player). */
+    @Override
+    public java.util.concurrent.CompletableFuture<org.mcdashboard.platform.CommandResult> runCommand(String command, String playerUuid, boolean capture) {
+        var future = new java.util.concurrent.CompletableFuture<org.mcdashboard.platform.CommandResult>();
+        runSync(() -> {
+            try {
+                var server = plugin.getServer();
+                org.powernukkitx.command.CommandSender sender = server.getConsoleSender();
+                // The console's feedback is collected; what a command says to a player goes to that player.
+                java.util.List<String> lines = capture && playerUuid == null ? new java.util.ArrayList<>() : null;
+                if (lines != null) sender = new CapturingConsole(lines);
+                if (playerUuid != null) {
+                    var player = server.getPlayer(UUID.fromString(playerUuid));
+                    if (player.isEmpty()) {
+                        future.complete(org.mcdashboard.platform.CommandResult.failed("you must be online in the game to run this action"));
+                        return;
+                    }
+                    sender = player.get();
+                }
+                if (server.executeCommand(sender, command) <= 0) {
+                    future.complete(org.mcdashboard.platform.CommandResult.failed("the server does not know that command"));
+                } else if (lines == null) {
+                    future.complete(org.mcdashboard.platform.CommandResult.sent());
+                } else {
+                    // Most commands answer while they run; a few answer a tick or two later.
+                    runSyncLater(() -> future.complete(org.mcdashboard.platform.CommandResult.captured(lines)), 2);
+                }
+            } catch (Exception e) {
+                future.completeExceptionally(e);
+            }
+        });
+        return future;
+    }
+
     @Override
     public void notifyLinked(DeviceStore.Device device, String prefix, Text text) {
         runSync(() -> plugin.getServer().getPlayer(UUID.fromString(device.playerUuid())).ifPresent(p -> {

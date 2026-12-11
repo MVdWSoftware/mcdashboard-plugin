@@ -22,6 +22,12 @@ final class FakeAdapter implements ProxyAdapter {
     final Map<String, Boolean> permissions = new HashMap<>(); // uuid:node
     final List<Scheduled> scheduled = new CopyOnWriteArrayList<>();
     final List<String> messages = new CopyOnWriteArrayList<>();
+    /** The commands {@link #dispatch} was asked to run, as {@code player|command} ({@code console} without a player). */
+    final List<String> dispatched = new CopyOnWriteArrayList<>();
+    /** What {@link #dispatch} answers; null keeps the interface default, which cannot run commands. */
+    Boolean dispatchAnswer;
+    /** What {@link #dispatchCapturing} answers; null keeps the interface default, which cannot collect. */
+    Captured capturedAnswer;
     int max = 100;
     /** Runs a task once when it is scheduled, standing in for the proxy's scheduler thread. */
     boolean inline;
@@ -34,6 +40,20 @@ final class FakeAdapter implements ProxyAdapter {
         players.add(new PlayerView(ALEX, "Alex", 42, "lobby"));
         players.add(new PlayerView(UUID.randomUUID(), "Sam", 80, "sky_block"));
         players.add(new PlayerView(UUID.randomUUID(), "Kim", 10, "lobby"));
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> dispatch(String command, UUID player) {
+        if (dispatchAnswer == null) return ProxyAdapter.super.dispatch(command, player);
+        dispatched.add((player == null ? "console" : player.toString()) + "|" + command);
+        return java.util.concurrent.CompletableFuture.completedFuture(dispatchAnswer);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Captured> dispatchCapturing(String command) {
+        if (capturedAnswer == null) return ProxyAdapter.super.dispatchCapturing(command);
+        dispatched.add("capture|" + command);
+        return java.util.concurrent.CompletableFuture.completedFuture(capturedAnswer);
     }
 
     @Override

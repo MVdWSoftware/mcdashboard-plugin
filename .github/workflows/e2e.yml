@@ -1,6 +1,6 @@
 name: E2E smoke tests
 # The jars under test on real servers in Docker: Paper + Velocity + BungeeCord federating (scripts/proxy-smoke-test.sh),
-# and PowerNukkitX (scripts/nukkit-smoke-test.sh). Runs on changes to the smoke tests themselves and nightly, so a
+# PowerNukkitX (scripts/nukkit-smoke-test.sh) and the actions on Paper with a bot player (scripts/actions-smoke-test.sh) and on Velocity and BungeeCord (scripts/actions-proxy-smoke-test.sh) and on PowerNukkitX with a headless Bedrock player (scripts/actions-nukkit-smoke-test.sh). Runs on changes to the smoke tests themselves and nightly, so a
 # drift in an upstream image or download URL is caught; also manual via Run workflow.
 on:
   pull_request:
@@ -53,5 +53,62 @@ jobs:
         if: always()
         with:
           name: nukkit-smoke-logs
+          path: ${{ runner.temp }}/smoke/logs-*.txt
+          retention-days: 7
+  paper-actions:
+    name: Actions on Paper
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build the jars
+        run: mvn -B -ntp package -DskipTests
+      - name: Run the actions on a real Paper server
+        run: scripts/actions-smoke-test.sh "$RUNNER_TEMP/smoke"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: actions-smoke-logs
+          path: ${{ runner.temp }}/smoke/logs-*.txt
+          retention-days: 7
+  proxy-actions:
+    name: Actions on Velocity and BungeeCord
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build the jars
+        run: mvn -B -ntp package -DskipTests
+      - name: Run the actions on real proxies
+        run: scripts/actions-proxy-smoke-test.sh "$RUNNER_TEMP/smoke"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: actions-proxy-smoke-logs
+          path: ${{ runner.temp }}/smoke/logs-*.txt
+          retention-days: 7
+  nukkit-actions:
+    name: Actions on PowerNukkitX
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build the jars
+        run: mvn -B -ntp package -DskipTests
+      - name: Run the actions on PowerNukkitX with a Bedrock player
+        run: scripts/actions-nukkit-smoke-test.sh "$RUNNER_TEMP/smoke"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: actions-nukkit-smoke-logs
           path: ${{ runner.temp }}/smoke/logs-*.txt
           retention-days: 7

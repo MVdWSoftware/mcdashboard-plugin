@@ -129,3 +129,15 @@ Uploading needs a licensed server or the app unlock, like home-screen widgets.
 - History and charts (including the database schema):
   https://mcdashboard.org/en/docs/server/dashboards/#history-and-charts
 - Where the placeholder ids come from: https://mcdashboard.org/en/docs/server/placeholders/
+
+## Tap for more (`detail`)
+
+A tile can open a dialog: `detail: auto` (a large history chart with its range, for a numeric placeholder with history) or
+`detail: { title, items: [...] }` with at most 12 tiles of its own on the four-column grid; a detail cannot nest and a player only
+gets the tiles they may read or run. See docs/dashboards.md and https://mcdashboard.org/en/docs/server/dashboards/.
+
+## Action tiles
+
+`button` and `switch` tiles run an action from `actions.yml` instead of showing a value: `- { action: restart-warning, widget: button, column: 0, row: 4, width: 2, height: 1 }`.
+They need no `placeholder`; a `switch` can name one to show its state. They only reach an app that asks for them, for an action the paired
+player may run (`mcdashboard.action.<id>`), and are not available in developer uploads. See docs/actions.md and https://mcdashboard.org/en/docs/server/actions/.

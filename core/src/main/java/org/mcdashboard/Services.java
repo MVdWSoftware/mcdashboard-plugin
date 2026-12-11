@@ -4,6 +4,9 @@
  */
 package org.mcdashboard;
 
+import org.mcdashboard.action.ActionDefinition;
+import org.mcdashboard.action.ActionService;
+import org.mcdashboard.action.AuditLog;
 import org.mcdashboard.auth.ClientAssertions;
 import org.mcdashboard.auth.DeviceStore;
 import org.mcdashboard.auth.OtpService;
@@ -78,6 +81,7 @@ final class Services {
     private HistoryService history;
     private LicenseHeartbeat licenseHeartbeat;
     private volatile PushService push;
+    private ActionService actions;
     private ScheduledExecutorService sampler;
     private ScheduledTask statusTask;
     private final PluginStats stats;
@@ -141,6 +145,7 @@ final class Services {
         refreshDashboardCount();
         permissions.start(defs);
         permissions.addPermissions(settings.minIntervalOverrides().permissions());
+        actions = startActions(permissions, defs);
         List<ExpansionCatalog.Entry> catalog = ExpansionCatalog.parseAll(yaml.getMapList("catalog"),
                 msg -> log.warning("placeholders.yml: " + msg));
         new CatalogLoader(platform, placeholders, history, historySettings, permissions, defs, catalog).start();
@@ -170,6 +175,7 @@ final class Services {
         ClientAssertions assertions = clientAssertions();
         http = new HttpApi(ctx, clients).stats(stats).workers(settings.workerThreads());
         http.background(settings.backgroundEnabled());
+        http.actions(actions);
         if (assertions != null) http.verifyClients(assertions);
         if (tls != null) http.tls(tls.selfSigned() ? tls.fingerprint() : null);
         EventBus bus = startEvents();
@@ -261,7 +267,7 @@ final class Services {
     /** Plain listeners on 127.0.0.1 for the tunnel client only, on free ports. */
     private void startLoopback(ApiContext ctx, ClientPolicy clients) throws IOException {
         ClientAssertions assertions = clientAssertions();
-        loopbackHttp = new HttpApi(ctx, clients).stats(stats).workers(settings.workerThreads()).push(push);
+        loopbackHttp = new HttpApi(ctx, clients).stats(stats).workers(settings.workerThreads()).push(push).actions(actions);
         loopbackHttp.background(settings.backgroundEnabled());
         if (assertions != null) loopbackHttp.verifyClients(assertions);
         loopbackHttp.start("127.0.0.1", 0, null);
@@ -270,6 +276,27 @@ final class Services {
             if (assertions != null) loopbackLive.verifyClients(assertions);
             loopbackLive.start("127.0.0.1", 0);
         }
+    }
+
+    /**
+     * The actions of {@code actions.yml}, or null while {@code actions.enabled} is off. A mistake in one entry is reported and
+     * that entry skipped. The permission nodes are watched like the dashboards', so an online player's snapshot has them.
+     */
+    private ActionService startActions(Permissions permissions, List<PlaceholderDefinition> defs) {
+        if (!settings.actionsEnabled()) return null;
+        List<ActionDefinition> parsed = ActionDefinition.parseAll(files.actions().getSection("actions"),
+                msg -> log.warning("actions.yml: " + msg));
+        for (ActionDefinition a : parsed) {
+            if (a.state() != null && defs.stream().noneMatch(d -> d.id().equals(a.state()))) {
+                log.warning("actions.yml: action '" + a.id() + "' shows its state from placeholder '" + a.state()
+                        + "', which is not in placeholders.yml; the switch has no state.");
+            }
+        }
+        ActionService service = new ActionService(parsed, permissions.cache(), platform,
+                new AuditLog(files.resolve("audit.log"), clock, log::warning), clock, settings.actionsPerMinute());
+        permissions.addActionPermissions(service.permissionNodes());
+        log.info(parsed.size() + " action(s) offered; every run is written to audit.log.");
+        return service;
     }
 
     /** Without {@code stats.offer-to-app} the {@code MCDashboard} group (values {@code %mcdashboard_*%}) is not offered to the app. */

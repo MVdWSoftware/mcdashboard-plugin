@@ -111,6 +111,7 @@ paths:
       summary: The preset dashboards the caller may open (by permission), in order
       parameters:
         - { $ref: '#/components/parameters/AcceptLanguage' }
+        - { $ref: '#/components/parameters/Accept' }
         - { $ref: '#/components/parameters/PlayerName' }
       responses:
         '200': { description: 'OK. Names and descriptions are translated for Accept-Language; Vary: Authorization, Accept-Language', content: { application/json: { schema: { type: object, required: [dashboards, canUpload], properties: { dashboards: { type: array, items: { $ref: '#/components/schemas/DashboardSummary' } }, canUpload: { type: boolean, description: 'the paired player holds mcdashboard.developer and the owner enabled developer mode' } } } } } }
@@ -152,6 +153,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
         - { $ref: '#/components/parameters/AcceptLanguage' }
+        - { $ref: '#/components/parameters/Accept' }
         - { $ref: '#/components/parameters/PlayerName' }
       responses:
         '200': { description: 'OK. Names, descriptions and tile titles are translated for Accept-Language; Vary: Authorization, Accept-Language, X-MCDashboard-Player when player names are allowed', content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } } }
@@ -161,6 +163,7 @@ paths:
       summary: The first dashboard the caller may open (kept for apps that predate presets)
       parameters:
         - { $ref: '#/components/parameters/AcceptLanguage' }
+        - { $ref: '#/components/parameters/Accept' }
         - { $ref: '#/components/parameters/PlayerName' }
       responses:
         '200': { description: 'OK. Translated for Accept-Language', content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } } }
@@ -204,6 +207,76 @@ paths:
       responses:
         '200': { description: Off, content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean }, removed: { type: boolean } } } } } }
         '404': { description: Push is not available on this server }
+  /actions:
+    get:
+      summary: The actions the paired player may run
+      description: |
+        Only exists while `features` contains `actions` (the owner enabled `actions.enabled` and defined at least one
+        action in `actions.yml`); otherwise `404`. Only a paired device may use it: a typed player name
+        (`security.allow-player-names`) is not an identity and gets `401`. The list holds the actions whose permission the
+        paired player holds, in file order, translated for `Accept-Language`. The command is never part of it.
+        Through a proxy the feature is only offered when the proxy reports that it carries `actions`.
+      security: [ { bearer: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200': { description: OK, headers: { Cache-Control: { schema: { type: string, example: no-store } } }, content: { application/json: { schema: { type: object, required: [actions], properties: { actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } } } } }
+        '401': { description: Not a paired device }
+        '404': { description: Actions are not available on this server (or through this proxy) }
+  /actions/{id}/prepare:
+    post:
+      summary: Confirm one run of an action that asks the player first
+      description: |
+        For an action whose `confirm` is `confirm` or `hold`. The app shows its question; once the player agrees it sends the
+        values it is about to run with (`args`, and `state` for a switch). The server validates them like a run does and
+        answers with a single-use `token`, good for 30 seconds, for this device, this action and exactly these values.
+        `POST /actions/{id}` then has to carry it as `token`; without one it answers `428`, with a wrong, used or expired
+        one `403`. So a run cannot skip the question, be replayed from a captured request, or carry other values than the
+        ones the player saw. It does not protect against someone who holds the device's own access token. For an action
+        that does not ask first the answer is `{ "required": false }` and no token is needed.
+      security: [ { bearer: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,47}$' } }
+      requestBody:
+        required: false
+        content: { application/json: { schema: { $ref: '#/components/schemas/ActionRun' } } }
+      responses:
+        '200': { description: Prepared, content: { application/json: { schema: { $ref: '#/components/schemas/ActionPrepared' } } } }
+        '400': { description: Malformed body }
+        '401': { description: Not a paired device }
+        '404': { description: Unknown action, or the player lacks its permission, or actions are not available }
+        '422': { description: An argument is missing or not valid, or a switch without `state`, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: The action is cooling down (`cooldownMs`), or this device holds too many unused confirmations }
+  /actions/{id}:
+    post:
+      summary: Run one action
+      description: |
+        Runs the action's fixed command with the argument values in `args`; a client never sends a command. Every value
+        is checked against the argument's type before it is put into the command (a value with a control character or a
+        newline is never accepted). The paired player needs the action's permission; an action the player may not run
+        answers `404` like one that does not exist. A switch needs `state: on | off`. Run time is bounded: the call
+        answers `504` when the server's main thread did not run the command within 5 seconds.
+
+        `requestId` makes a retry safe: the same `requestId` for the same device and action within 60 seconds returns the first
+        answer and runs nothing again. A `cooldown` is server wide: it answers `429` with `cooldownMs` and `Retry-After`.
+        Every run is written to `audit.log`. Answers are `Cache-Control: no-store`.
+      security: [ { bearer: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,47}$' } }
+      requestBody:
+        required: false
+        content: { application/json: { schema: { $ref: '#/components/schemas/ActionRun' } } }
+      responses:
+        '200': { description: The command ran, content: { application/json: { schema: { $ref: '#/components/schemas/ActionResult' } } } }
+        '400': { description: 'Malformed body, `args` that is not an object, or an invalid `requestId`' }
+        '401': { description: Not a paired device }
+        '404': { description: Unknown action, or the player lacks its permission, or actions are not available }
+        '409': { description: 'The server did not run it, for example a command it does not know or a player action while the player is offline', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: 'An argument is missing or not valid, or a switch without `state`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: 'The `token` is not valid: used, expired, or prepared for other values (`code: confirm-invalid`)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '428': { description: 'The action asks the player first and the run carries no `token` (`code: confirm-required`): call `/actions/{id}/prepare`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: 'Too many actions from this device, or the action is cooling down (`cooldownMs`, `Retry-After`)' }
+        '504': { description: The server did not run the command in time }
   /events:
     get:
       summary: Stream of device events for a service such as MCDashboard-proxy (server-sent events)
@@ -253,6 +326,15 @@ components:
         The app's UI language (one of en, nl, fr, de, es; regions are ignored). Dashboard names,
         descriptions and tile titles are resolved in this language, then in the server's
         `server.default-language`, then in any language the dashboard provides.
+    Accept:
+      name: X-MCDashboard-Accept
+      in: header
+      required: false
+      schema: { type: string, example: actions }
+      description: |
+        Comma separated optional tile kinds the app can draw. Today only `actions` (`button` and `switch` tiles that run an
+        action). A dashboard route leaves action tiles out unless this header lists them, so an older app never receives a tile
+        it cannot show. Responses of the dashboard routes `Vary` on it.
     PlayerName:
       name: X-MCDashboard-Player
       in: header
@@ -315,6 +397,62 @@ components:
         routeToken: { type: string, pattern: '^[A-Za-z0-9_-]{16,128}$', description: The opaque route the portal issued for this device and this server }
         publicKey: { type: string, description: 'The device''s P-256 public key for this server: base64url of the uncompressed point (65 bytes)' }
         rules: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/PushRule' } }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Action:
+      type: object
+      required: [id, title, kind, confirm, danger, args]
+      properties:
+        id: { type: string }
+        title: { type: string, description: 'translated; the id when the owner gave none' }
+        description: { type: string }
+        icon: { type: string, description: 'pack:name, like a tile icon' }
+        kind: { type: string, enum: [button, switch], description: 'a switch has an on and an off command and takes `state` when run' }
+        state: { type: string, description: 'switch only: the placeholder id whose value tells whether it is on' }
+        confirm: { type: string, enum: [none, confirm, hold], description: 'how the app asks first; the server enforces it: a run needs the token of `/actions/{id}/prepare`' }
+        danger: { type: boolean }
+        cooldownMs: { type: integer, description: 'time after a run during which nobody can run it again' }
+        cooldownLeftMs: { type: integer, description: 'present while the action is cooling down' }
+        args:
+          type: array
+          items:
+            type: object
+            required: [name, type]
+            properties:
+              name: { type: string }
+              type: { type: string, enum: [int, decimal, bool, enum, player, string] }
+              min: { type: number }
+              max: { type: number }
+              values: { type: array, items: { type: string }, description: 'enum only' }
+              maxLength: { type: integer, description: 'string and player' }
+              default: { type: string }
+    ActionRun:
+      type: object
+      properties:
+        args: { type: object, additionalProperties: true, description: 'argument name to value; values the action does not declare are ignored' }
+        state: { type: string, enum: [on, off], description: 'required for a switch' }
+        requestId: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$', description: 'makes a retry safe for 60 seconds' }
+        token: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$', description: 'from `/actions/{id}/prepare`; required for an action whose `confirm` is `confirm` or `hold`' }
+    ActionPrepared:
+      type: object
+      required: [required]
+      properties:
+        required: { type: boolean, description: 'false when the action does not ask the player first' }
+        token: { type: string, description: 'single use, bound to this device, action and these values' }
+        expiresInMs: { type: integer }
+    ActionResult:
+      type: object
+      required: [ok, action, captured, output]
+      properties:
+        ok: { type: boolean }
+        action: { type: string }
+        state: { type: string, enum: [on, off] }
+        captured: { type: boolean, description: 'true when `output` is the command''s own feedback; Paper, PowerNukkitX, Velocity and BungeeCord can capture it for an action that runs as the console and has `output: capture`; plain Spigot and `as: player` cannot' }
+        output: { type: array, items: { type: string }, maxItems: 50, description: 'plain text lines, at most 500 characters each' }
+        cooldownMs: { type: integer }
     PushSettings:
       type: object
       required: [enabled]
@@ -341,7 +479,7 @@ components:
         version: { type: string }
         protocol: { type: integer, description: 'major API version; bumped only for a change that would break an older app, which then asks its player to update. Clients that do not know a higher value ask for an update; clients treat a missing value as 1' }
         features:
-          x-known: [presets, history-points, upload, tls, background, client-verification, player-names]
+          x-known: [presets, history-points, upload, tls, background, client-verification, player-names, push, actions]
           type: array
           items: { type: string }
           description: 'optional capabilities of this connection (for example presets, history-points, upload, tls, push). Additions never bump `protocol`. Through a proxy this is the intersection with what that proxy can carry, so an older proxy hides a feature instead of advertising a route, header or query parameter it would drop. Absent on older plugins. A client gates features that need the plugin on this list and works without them'
@@ -520,9 +658,13 @@ components:
         fit: { type: string, enum: [cover, contain, tile], default: cover }
     DashboardItem:
       type: object
-      required: [placeholder, widget]
+      required: [widget]
+      anyOf:
+        - { required: [placeholder] }
+        - { required: [action] }
       properties:
-        placeholder: { type: string, description: the first placeholder; older apps only read this one }
+        placeholder: { type: string, description: 'the first placeholder; older apps only read this one. Absent on an action tile that shows no state' }
+        action: { type: string, description: 'a `button` or `switch` tile: the id of the action it runs (see `/actions`). The server only sends such a tile to an app that lists `actions` in `X-MCDashboard-Accept`, over a connection that can carry actions, and only for an action the player may run; the response then also varies on that header' }
         placeholders: { type: array, items: { type: string }, description: all placeholders of a combined tile (list, line, bar, pie), the first included; only those the caller may read; absent for a single one }
         widget: { type: string, description: widget id of the app }
         title: { type: string, description: 'translated for Accept-Language' }
@@ -532,6 +674,19 @@ components:
         row: { type: integer }
         width: { type: integer }
         height: { type: integer }
+        detail: { $ref: '#/components/schemas/TileDetail' }
+    TileDetail:
+      type: object
+      description: |
+        What the app opens when the tile is tapped: a dialog in the card style. Either `auto` (the app builds a large chart with
+        its range from the tile itself, and only when the tile's placeholder has history) or `items`, tiles of their own on the
+        same four-column grid (at most 12; a tile in a detail has no detail of its own). Only tiles the caller may read, and
+        action tiles only for an app that asks for them, are included; a detail with nothing left is left out, so the tile is not
+        tappable. Older apps ignore the key.
+      properties:
+        title: { type: string, description: 'translated for Accept-Language; the tile''s own title when absent' }
+        auto: { type: boolean }
+        items: { type: array, maxItems: 12, items: { $ref: '#/components/schemas/DashboardItem' } }
     DashboardItemUpload:
       type: object
       required: [widget]

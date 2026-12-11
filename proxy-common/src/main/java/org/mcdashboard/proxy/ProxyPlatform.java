@@ -8,6 +8,7 @@ import org.mcdashboard.auth.DeviceStore;
 import org.mcdashboard.dashboard.DashboardStore;
 import org.mcdashboard.placeholder.ExpansionLookup;
 import org.mcdashboard.placeholder.ValueSource;
+import org.mcdashboard.platform.CommandResult;
 import org.mcdashboard.platform.Log;
 import org.mcdashboard.platform.Permissions;
 import org.mcdashboard.platform.Platform;
@@ -191,6 +192,22 @@ public final class ProxyPlatform implements Platform, AutoCloseable {
     public ScheduledTask runSyncRepeating(Runnable task, long ticks) {
         var scheduled = adapter.schedule(task, 0, Math.max(1, ticks) * Ticks.MILLIS_PER_TICK);
         return scheduled::cancel;
+    }
+
+    /** Runs a proxy command (for example {@code alert} or {@code send}); the proxy's feedback is not readable, so it is only "sent". */
+    @Override
+    public java.util.concurrent.CompletableFuture<CommandResult> runCommand(String command, String playerUuid, boolean capture) {
+        UUID player = playerUuid == null ? null : UUID.fromString(playerUuid);
+        if (player != null && adapter.player(player).isEmpty()) {
+            return java.util.concurrent.CompletableFuture.completedFuture(CommandResult.failed("you must be online on the network to run this action"));
+        }
+        // The console's feedback can be collected; what a command says to a player goes to that player.
+        if (capture && player == null) {
+            return adapter.dispatchCapturing(command).thenApply(c -> !c.ran() ? CommandResult.failed("the proxy does not know that command")
+                    : c.lines() == null ? CommandResult.sent() : CommandResult.captured(c.lines()));
+        }
+        return adapter.dispatch(command, player).thenApply(ok -> ok ? CommandResult.sent()
+                : CommandResult.failed("the proxy does not know that command"));
     }
 
     @Override

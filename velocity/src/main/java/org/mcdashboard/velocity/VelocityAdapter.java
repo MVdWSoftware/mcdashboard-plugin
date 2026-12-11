@@ -112,6 +112,25 @@ final class VelocityAdapter implements ProxyAdapter {
     }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Boolean> dispatch(String command, UUID player) {
+        var source = player == null ? (com.velocitypowered.api.command.CommandSource) proxy.getConsoleCommandSource()
+                : proxy.getPlayer(player).orElse(null);
+        if (source == null) return java.util.concurrent.CompletableFuture.completedFuture(false);
+        return proxy.getCommandManager().executeAsync(source, command);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Captured> dispatchCapturing(String command) {
+        List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
+        return proxy.getCommandManager().executeAsync(new CapturingSource(lines), command).thenCompose(ran -> {
+            // Most commands answer while they run; a few answer a moment later.
+            java.util.concurrent.CompletableFuture<Captured> done = new java.util.concurrent.CompletableFuture<>();
+            schedule(() -> done.complete(new Captured(ran, List.copyOf(lines))), 150, 0);
+            return done;
+        });
+    }
+
+    @Override
     public Cancellable schedule(Runnable task, long delayMs, long periodMs) {
         var builder = proxy.getScheduler().buildTask(plugin, task).delay(delayMs, TimeUnit.MILLISECONDS);
         if (periodMs > 0) builder = builder.repeat(periodMs, TimeUnit.MILLISECONDS);

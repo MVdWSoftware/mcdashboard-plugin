@@ -10,6 +10,7 @@
 - [Placeholders: groups, catalogs and images](placeholders.md)
 - [Map pictures from dynmap, squaremap, Pl3xMap and BlueMap](maps.md)
 - [Preset dashboards](dashboards.md)
+- [Actions: buttons and switches that run commands](actions.md)
 - [History: charts, persistence and the SOSA/SSN schema](history.md)
 - [Device events (stream and webhooks)](events.md)
 - [Tunnel and endpoint discovery](tunnel.md)

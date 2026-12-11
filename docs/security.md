@@ -22,6 +22,9 @@
 - **Revocation.** `/mcdashboard revoke <id>` (or from the app); access tokens of a
   removed device are refused immediately and its open live-feed connection is closed within a second. A caching proxy learns of it through the [device events](events.md)
   (stream or signed webhook), both off until `events.*` is configured.
+- **Actions.** [Actions](actions.md) are the one way the app can change anything: they stay off until `actions.enabled`, a client
+  only names an action id and typed argument values (never a command), the paired player needs the action's permission
+  (operators too, on Spigot), a typed player name can never run one, and every run is rate limited and written to `audit.log`.
 - **PLAYER placeholders** resolve for the paired player, and never for a name a client supplies unless the owner enabled
   `security.allow-player-names` (see below).
 - **Brute force.** Pairing and refresh are rate limited per client address (10 per minute).

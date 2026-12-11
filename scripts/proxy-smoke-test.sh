@@ -21,6 +21,9 @@ get() { docker run --rm --network $NET curlimages/curl -s -A 'MCDashboard/1.0.0 
 val() { # host id -> v, vb or vs of the first record of /v1/values
   get "$1" "/v1/values?ids=$2" | python3 -c "import json,sys; r=json.load(sys.stdin)[0]; print(r.get('vb', r.get('v', r.get('vs'))))" | tr 'A-Z' 'a-z'
 }
+code() { # host path -> the HTTP status of one request (the app's User-Agent, no token)
+  docker run --rm --network $NET curlimages/curl -s -o /dev/null -w '%{http_code}' -A 'MCDashboard/1.0.0 (android)' "http://$1:1553$2"
+}
 yml_version() { # <jar> <plugin.yml|bungee.yml> -> the version the server will report
   unzip -p "$1" "$2" | sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' | head -1
 }
@@ -66,6 +69,11 @@ docker stop mcd-smoke-paper mcd-smoke-vel mcd-smoke-bun >/dev/null
 edit paper/plugins/MCDashboard/config.yml '0,/enabled: false/s//enabled: true/' 's/mode: self-signed/mode: off/' 's/require-authentication: true/require-authentication: false/' 's/allowed-clients: \[\]/allowed-clients: ["MCDashboard-Proxy\/.*"]/' 's/offer-to-app: false/offer-to-app: true/'
 cfg vel/plugins/mcdashboard/config.yml
 cfg bun/plugins/MCDashboard/config.yml
+# Actions are on in both proxies, with one proxy command: they have to start it and serve the route (running one needs a paired player).
+for f in vel/plugins/mcdashboard bun/plugins/MCDashboard; do
+  edit "$f/config.yml" '/^actions:/,/^[a-z]/ s/enabled: false/enabled: true/'
+  edit "$f/actions.yml" 's/^actions: {}/actions:\n  players:\n    command: "glist"/'
+done
 for f in vel/plugins/mcdashboard/placeholders.yml bun/plugins/MCDashboard/placeholders.yml; do
   edit "$f" 's/^#  - expansion: backend/  - expansion: backend/' 's/^#    group: Backends/    group: Backends/' 's/^#    access: PUBLIC/    access: PUBLIC/'
 done
@@ -93,6 +101,9 @@ for p in "velocity vel Velocity 3 MCDashboard-Velocity.jar velocity-plugin.json"
   check "$1 /v1/info plugin" "$(get mcd-smoke-$2 /v1/info | python3 -c 'import json,sys; print(json.load(sys.stdin)["plugin"])')" MCDashboard
   if [ "${6##*.}" = json ]; then want=$(json_version "$2/plugins/$5" "$6"); else want=$(yml_version "$2/plugins/$5" "$6"); fi
   check "$1 reports its jar's version" "$(get mcd-smoke-$2 /v1/info | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')" "$want"
+  check "$1 started its actions" "$(docker logs mcd-smoke-$2 2>&1 | grep -c '1 action(s) offered' || true)" 1
+  check "$1 offers actions" "$(get mcd-smoke-$2 /v1/info | python3 -c 'import json,sys; print("actions" in json.load(sys.stdin)["features"])')" True
+  check "$1 serves the actions route (401 without a paired device)" "$(code mcd-smoke-$2 /v1/actions)" 401
   check "$1 proxy_platform" "$(val mcd-smoke-$2 proxy_platform)" "$(echo "$3" | tr 'A-Z' 'a-z')"
   check "$1 proxy_online" "$(val mcd-smoke-$2 proxy_online)" 0
   check "$1 proxy_servers" "$(val mcd-smoke-$2 proxy_servers)" "$4"

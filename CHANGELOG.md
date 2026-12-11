@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+### Minor Changes
+
+- Actions: let a paired device run commands you list in the new `actions.yml` (save the world, warn about a restart, add to the whitelist, toggle maintenance mode) from button and switch tiles on a dashboard. Nothing runs until `actions.enabled` is true; a client only names an action and typed arguments, the paired player needs the action's permission (off for operators too until granted), and every run is rate limited and written to `audit.log`. See docs/actions.md.
+
+### Patch Changes
+
+- An action with `output: capture` now returns what the command printed on PowerNukkitX, Velocity and BungeeCord as well as on Paper, when it runs as the console. Plain Spigot and actions that run as the player still only report that the command was sent.
+- Fixed the plugin's own chat text on Spigot and Paper: `/mcdashboard`, the pairing code and the other messages showed their internal names (such as `command.link.self`) instead of their text, because Bukkit's YAML reader split the message keys at the dots. The configuration files are now read exactly as written, which also fixes permission nodes used as keys in `security.min-interval-permissions`.
+- Tiles can open a detail dialog: `detail: auto` shows a large history chart of the tile's value, and `detail: { title, items }` opens a dialog with tiles of its own (charts, numbers, action buttons). Players only get the tiles they may read or run, and nothing changes for dashboards without `detail`. See docs/dashboards.md. `detail: some-dashboard` fills the dialog from another dashboard file, and the tiles of a detail count toward the dashboard's tile limit.
+
 ## 1.0.1
 
 ### Patch Changes

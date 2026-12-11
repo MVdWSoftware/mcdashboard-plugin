@@ -119,6 +119,24 @@ final class BungeeAdapter implements ProxyAdapter {
     }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Boolean> dispatch(String command, UUID player) {
+        net.md_5.bungee.api.CommandSender sender = player == null ? proxy().getConsole() : proxy().getPlayer(player);
+        if (sender == null) return java.util.concurrent.CompletableFuture.completedFuture(false);
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> proxy().getPluginManager().dispatchCommand(sender, command));
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Captured> dispatchCapturing(String command) {
+        List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
+        net.md_5.bungee.api.CommandSender sender = CapturingSender.create(lines);
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> proxy().getPluginManager().dispatchCommand(sender, command)).thenCompose(ran -> {
+            java.util.concurrent.CompletableFuture<Captured> done = new java.util.concurrent.CompletableFuture<>();
+            schedule(() -> done.complete(new Captured(ran, List.copyOf(lines))), 150, 0);
+            return done;
+        });
+    }
+
+    @Override
     public Cancellable schedule(Runnable task, long delayMs, long periodMs) {
         var scheduler = proxy().getScheduler();
         var scheduled = periodMs > 0 ? scheduler.schedule(plugin, task, delayMs, periodMs, TimeUnit.MILLISECONDS)

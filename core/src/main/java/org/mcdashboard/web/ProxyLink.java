@@ -32,9 +32,9 @@ public final class ProxyLink {
     /**
      * Features that only work when the proxy forwards the matching header or accepts the matching route/parameter:
      * {@code presets} and {@code upload} need the dashboard routes, {@code history-points} the {@code points} parameter,
-     * {@code player-names} the player header, {@code push} the device push route and {@code client-verification} the attestation header.
+     * {@code player-names} the player header, {@code push} the device push route, {@code actions} the action routes and {@code client-verification} the attestation header.
      */
-    public static final Set<String> CARRIED = Set.of("presets", "history-points", "upload", "client-verification", "player-names", "push");
+    public static final Set<String> CARRIED = Set.of("presets", "history-points", "upload", "client-verification", "player-names", "push", "actions");
 
     private ProxyLink() {
     }
@@ -53,6 +53,25 @@ public final class ProxyLink {
             if (!feature.isEmpty() && feature.length() <= 64 && out.size() < 64) out.add(feature);
         }
         return Set.copyOf(out);
+    }
+
+    /**
+     * Whether a request can use a feature that depends on the proxy: always when no proxy routed it, else only when the
+     * proxy reported that it carries the feature.
+     *
+     * @param feature        The feature name.
+     * @param via            The {@link #HEADER} value, or null.
+     * @param featuresHeader The {@link #FEATURES_HEADER} value for a proxy over plain HTTP, or null.
+     * @param tunnel         The features the tunnel's proxy reported; may be null when no tunnel uses this API.
+     * @return True when the feature can be used on this connection.
+     */
+    public static boolean reachable(String feature, String via, String featuresHeader, java.util.function.Supplier<Set<String>> tunnel) {
+        if (TUNNEL.equalsIgnoreCase(via)) {
+            Set<String> features = tunnel == null ? null : tunnel.get();
+            return features != null && features.contains(feature);
+        }
+        if (PROXY.equalsIgnoreCase(via)) return parse(featuresHeader).contains(feature);
+        return true;
     }
 
     /**

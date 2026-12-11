@@ -137,6 +137,39 @@ public interface ProxyAdapter {
     void message(UUID player, String text);
 
     /**
+     * Runs a proxy command as the console or as an online player. Proxies cannot read a command's feedback, so the answer
+     * only says whether the proxy accepted the command.
+     *
+     * @param command The command line, without a leading slash.
+     * @param player  The player to run it as, or null for the proxy console.
+     * @return Completes with true when the proxy knew the command and ran it; the default cannot run commands.
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> dispatch(String command, UUID player) {
+        return java.util.concurrent.CompletableFuture.completedFuture(false);
+    }
+
+    /**
+     * What a proxy command did when it ran with a sender that collects its feedback.
+     *
+     * @param ran   Whether the proxy knew the command and ran it.
+     * @param lines What the command said back, as plain text; null when this proxy cannot collect it.
+     */
+    record Captured(boolean ran, List<String> lines) {
+    }
+
+    /**
+     * Runs a proxy command as the console with a sender that collects what the command says back, so an action can return it.
+     * Completes a moment after the command ran, so a command that answers a little later is still read. The default cannot
+     * collect: it runs the command and reports {@code lines} as null.
+     *
+     * @param command The command line, without a leading slash.
+     * @return Completes with what happened.
+     */
+    default java.util.concurrent.CompletableFuture<Captured> dispatchCapturing(String command) {
+        return dispatch(command, null).thenApply(ran -> new Captured(ran, null));
+    }
+
+    /**
      * Runs the task on the proxy's scheduler after {@code delayMs}, and then every {@code periodMs} when that is above 0.
      *
      * @param task The runnable to schedule.

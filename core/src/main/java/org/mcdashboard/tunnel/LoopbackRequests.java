@@ -26,8 +26,8 @@ final class LoopbackRequests {
     private static final int MAX_BODY = 2 * 1024 * 1024;
     private static final Set<String> METHODS = Set.of("GET", "HEAD", "POST", "DELETE");
     private static final Set<String> FORWARDED = Set.of("accept", "accept-language", "authorization", "content-type",
-            "if-none-match", "user-agent", "x-forwarded-for", "x-mcdashboard-attestation", "x-mcdashboard-entitlement",
-            "x-mcdashboard-player", "x-mcdashboard-purpose");
+            "if-none-match", "user-agent", "x-forwarded-for", "x-mcdashboard-accept", "x-mcdashboard-attestation",
+            "x-mcdashboard-entitlement", "x-mcdashboard-player", "x-mcdashboard-purpose");
 
     private final HttpClient http;
     private final String base;

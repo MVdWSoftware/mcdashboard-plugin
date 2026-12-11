@@ -42,7 +42,7 @@ reset only after 30 s up). An outage is logged once. `/mcdashboard tunnel`
 (permission `mcdashboard.admin`) shows whether it is connected, the last error, the attempt number and the ping.
 
 Protocol: the proxy reports the API features it can carry in `ready`, and the plugin publishes only those in `/v1/info`, so an
-older proxy hides `presets`, `history-points`, `upload`, `client-verification` or `player-names` instead of advertising what
+older proxy hides `presets`, `history-points`, `upload`, `client-verification`, `player-names`, `push` or `actions` instead of advertising what
 it would drop. Unknown frame types are ignored on both sides. Rules: [versioning.md](versioning.md); the proxy's settings and
 frames: [MCDashboard-proxy `docs/tunnel.md`](https://github.com/MVdWSoftware/mcdashboard-proxy/blob/main/docs/tunnel.md).
 

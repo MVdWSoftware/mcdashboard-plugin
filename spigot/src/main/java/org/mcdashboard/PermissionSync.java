@@ -74,6 +74,21 @@ final class PermissionSync implements Listener, Permissions {
         nodes = next;
     }
 
+    /**
+     * Bukkit grants a permission nobody registered to operators, so an action's node is registered here with the default
+     * {@code false}: the owner has to grant it, also to operators, like a dashboard's.
+     */
+    @Override
+    public void addActionPermissions(Collection<String> watch) {
+        PluginManager manager = Bukkit.getPluginManager();
+        for (String node : watch) {
+            if (manager.getPermission(node) == null) {
+                manager.addPermission(new Permission(node, "Run an MCDashboard action", PermissionDefault.FALSE));
+            }
+        }
+        addPermissions(watch);
+    }
+
     /** A dashboard was written by the app: register its permission and refresh the online players' snapshots. */
     @Override
     public void dashboardsChanged() {

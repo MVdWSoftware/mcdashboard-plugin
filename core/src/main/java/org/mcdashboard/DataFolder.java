@@ -72,6 +72,7 @@ final class DataFolder {
             appendPlatformConfig();
         }
         exportIfMissing("placeholders.yml");
+        exportIfMissing("actions.yml");
         for (String language : Languages.SUPPORTED) {
             exportIfMissing("locale/" + language + ".yml");
         }
@@ -165,6 +166,11 @@ final class DataFolder {
 
     ConfigView placeholders() {
         return ConfigView.of(read(resolve("placeholders.yml")));
+    }
+
+    /** The actions the owner offers; {@code actions.yml} is written empty (examples in comments) on the first start. */
+    ConfigView actions() {
+        return ConfigView.of(read(resolve("actions.yml")));
     }
 
     /** The token signing key, generated on the first start and readable by the server user only. */

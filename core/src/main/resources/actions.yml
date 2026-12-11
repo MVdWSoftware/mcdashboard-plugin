@@ -1,0 +1,42 @@
+# Actions: commands a paired device may run from a button or switch on a dashboard. Nothing here is used until
+# actions.enabled is true in config.yml. Reference: https://mcdashboard.org/en/docs/ (Actions) and docs/actions.md.
+#
+# A client never sends a command, only an action id and values for the arguments you declare here, and each value is
+# checked against its type before it is put into the command. The paired player needs the action's permission
+# (default mcdashboard.action.<id>); grant it with your permissions plugin.
+#
+# Show an action on a dashboard (dashboards/*.yml):
+#   - { action: restart-warning, widget: button, column: 0, row: 4, width: 2, height: 1 }
+#   - { action: maintenance, placeholder: maintenance-on, widget: switch, column: 2, row: 4, width: 2, height: 1 }
+actions: {}
+
+# actions:
+#   save-all:
+#     title: { en: Save world, nl: Wereld opslaan }
+#     icon: fa6-solid:floppy-disk
+#     command: "save-all"
+#     cooldown: 30s
+#
+#   restart-warning:
+#     title: Restart warning
+#     description: Tells everybody the server restarts soon
+#     icon: fa6-solid:triangle-exclamation
+#     command: "say The server restarts in {minutes} minutes!"
+#     args:
+#       minutes: { type: int, min: 1, max: 30, default: 5 }
+#     confirm: true            # the app asks first; hold = press and hold
+#     danger: true             # red in the app, flagged in audit.log
+#     cooldown: 2m
+#
+#   whitelist-add:
+#     command: "whitelist add {player}"
+#     args:
+#       player: { type: player }
+#     permission: mcdashboard.action.whitelist
+#     output: capture          # return the command's own answer (not on plain Spigot or with as: player)
+#
+#   maintenance:               # a switch: on and off instead of command
+#     title: Maintenance mode
+#     state: maintenance-on    # a placeholders.yml id that is true/1 while it is on
+#     on: "maintenance on"
+#     off: "maintenance off"

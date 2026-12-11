@@ -118,3 +118,11 @@ dashboard permission only decides what is offered; the data itself is protected 
 - The security model behind the settings: https://mcdashboard.org/en/docs/server/security/
 - History and the database schema: https://mcdashboard.org/en/docs/server/dashboards/
 - Tunnel, endpoints and events: https://mcdashboard.org/en/docs/proxy/
+
+## Actions (`actions.yml`)
+
+Buttons and switches that run a command from the app. Off until `actions.enabled: true` in `config.yml`. Each action in `actions.yml` has a fixed
+`command` with `{name}` arguments (types `int`, `decimal`, `bool`, `enum`, `player`, `string` with a required `pattern`), or `on`/`off` for a switch;
+the paired player needs `mcdashboard.action.<id>` (off for everyone, operators too, until granted). Every run is rate limited and written to
+`audit.log`. Never give an action an argument that takes free text, and grant `stop`, `op`, `lp` style actions to trusted staff only.
+See docs/actions.md and https://mcdashboard.org/en/docs/server/actions/.

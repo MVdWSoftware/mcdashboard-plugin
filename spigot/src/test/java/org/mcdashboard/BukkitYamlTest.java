@@ -53,6 +53,21 @@ class BukkitYamlTest {
     @Test
     void anInvalidDocumentIsAnIllegalArgument() {
         assertThrows(IllegalArgumentException.class, () -> yaml.parse("a: [unclosed"));
+        assertThrows(IllegalArgumentException.class, () -> yaml.parse("- just\n- a list\n"));
+    }
+
+    @Test
+    void anEmptyDocumentIsAnEmptyMap() {
+        assertTrue(yaml.parse("").isEmpty());
+        assertTrue(yaml.parse("# only a comment\n").isEmpty());
+    }
+
+    @Test
+    void keysWithDotsStayOneKeyInsteadOfBecomingSections() {
+        Map<String, Object> root = yaml.parse("command.usage: \"Usage\"\ncommand.usage.arguments: \"Args\"\nperms:\n  mcdashboard.vip: 5\n");
+        assertEquals("Usage", root.get("command.usage")); // Bukkit's reader would have replaced this text by a section
+        assertEquals("Args", root.get("command.usage.arguments"));
+        assertEquals(Map.of("mcdashboard.vip", 5), root.get("perms"));
     }
 
     @Test
