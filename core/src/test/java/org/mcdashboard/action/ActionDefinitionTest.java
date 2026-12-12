@@ -87,6 +87,18 @@ class ActionDefinitionTest {
     }
 
     @Test
+    void aSwitchWithBareKeysAlsoWorksWhenTheServerLoaderTurnedThemIntoStrings() {
+        // Bukkit's YamlConfiguration stringifies every key, so `on:` and `off:` reach the parser as "true" and "false".
+        Map<Object, Object> raw = new LinkedHashMap<>();
+        raw.put("true", "whitelist on");
+        raw.put("false", "whitelist off");
+        ActionDefinition d = ActionDefinition.parse("whitelist", raw);
+        assertTrue(d.toggle());
+        assertEquals("whitelist on", d.render(Map.of(), true));
+        assertEquals("whitelist off", d.render(Map.of(), false));
+    }
+
+    @Test
     void bothConfirmSpellingsAndTheOthers() {
         assertEquals(ActionDefinition.Confirm.CONFIRM, parse("a", map("command", "x", "confirm", true)).confirm());
         assertEquals(ActionDefinition.Confirm.CONFIRM, parse("a", map("command", "x", "confirm", "confirm")).confirm());

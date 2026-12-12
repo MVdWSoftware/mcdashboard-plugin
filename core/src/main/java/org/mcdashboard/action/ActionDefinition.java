@@ -151,6 +151,12 @@ public record ActionDefinition(String id, LocalizedText title, LocalizedText des
         return out;
     }
 
+    /** The first of these keys the entry has, so a switch written with bare on: and off: works however the loader read the keys. */
+    private static Object first(Map<?, ?> m, Object... keys) {
+        for (Object key : keys) if (m.get(key) != null) return m.get(key);
+        return null;
+    }
+
     /**
      * Reads one entry.
      *
@@ -163,8 +169,9 @@ public record ActionDefinition(String id, LocalizedText title, LocalizedText des
         if (!ID.matcher(id).matches()) throw new IllegalArgumentException("ids are lower case letters, digits and -");
         String command = template(m.get("command"), "command");
         // YAML 1.1 reads the bare keys on: and off: as the booleans true and false, so a switch written the natural way arrives that way.
-        String on = template(m.get("on") != null ? m.get("on") : m.get(Boolean.TRUE), "on");
-        String off = template(m.get("off") != null ? m.get("off") : m.get(Boolean.FALSE), "off");
+        // Bukkit's YamlConfiguration turns every key into a string, so through the server they arrive as "true" and "false".
+        String on = template(first(m, "on", Boolean.TRUE, "true"), "on");
+        String off = template(first(m, "off", Boolean.FALSE, "false"), "off");
         if (command != null && (on != null || off != null)) throw new IllegalArgumentException("use either command, or on and off, not both");
         if (command == null && (on == null || off == null)) throw new IllegalArgumentException("needs a command (or, for a switch, both on and off)");
         Map<String, ActionArg> args = new LinkedHashMap<>();
