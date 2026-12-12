@@ -16,6 +16,19 @@ Only placeholders you list in `placeholders.yml` are ever resolved, and nothing 
 - Optional history for charts, in memory or in SQLite, MySQL/MariaDB or PostgreSQL with a SOSA/SSN schema ([docs/history.md](docs/history.md)).
 - Optional reverse tunnel and caching proxy support ([MCDashboard-proxy](https://github.com/MVdWSoftware/mcdashboard-proxy)).
 
+## Screenshots
+
+In the game: `/mcdashboard qr` hands the player a map with a one-time pairing code, and `/mcdashboard` explains how to get the app and
+link it. In the app, the player's own dashboard (the *Explorer* dashboard of a demo server) updates live.
+
+<p align="center">
+  <img src="docs/assets/ingame-qr.webp" alt="In game: the QR map from /mcdashboard qr, held in the player's hand, with the pairing message in chat" width="440">
+  <img src="docs/assets/ingame-about.webp" alt="In game: the /mcdashboard command in chat with links to the app stores and a pairing code" width="440">
+</p>
+<p align="center">
+  <img src="docs/assets/app-dashboard.webp" alt="The MCDashboard app showing a live dashboard: world sky, game mode, health, hunger, XP level and players online" width="260">
+</p>
+
 ## Install
 
 1. Install PlaceholderAPI and the expansions you need.
