@@ -8,6 +8,7 @@
 
 ### Patch Changes
 
+- New PlaceholderAPI placeholder `%mcdashboard_paired%` (`true` or `false`): whether the player being asked about has paired a device with the app, for example to show "app connected" or "get the app" on a scoreboard such as FeatherBoard. It reads memory only, so it is safe on the main thread; it is not offered to the app. See docs/placeholders-api.md.
 - An action with `output: capture` now returns what the command printed on PowerNukkitX, Velocity and BungeeCord as well as on Paper, when it runs as the console. Plain Spigot and actions that run as the player still only report that the command was sent.
 - Fixed the plugin's own chat text on Spigot and Paper: `/mcdashboard`, the pairing code and the other messages showed their internal names (such as `command.link.self`) instead of their text, because Bukkit's YAML reader split the message keys at the dots. The configuration files are now read exactly as written, which also fixes permission nodes used as keys in `security.min-interval-permissions`.
 - Tiles can open a detail dialog: `detail: auto` shows a large history chart of the tile's value, and `detail: { title, items }` opens a dialog with tiles of its own (charts, numbers, action buttons). Players only get the tiles they may read or run, and nothing changes for dashboards without `detail`. See docs/dashboards.md. `detail: some-dashboard` fills the dialog from another dashboard file, and the tiles of a detail count toward the dashboard's tile limit.

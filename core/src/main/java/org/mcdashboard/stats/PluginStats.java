@@ -13,7 +13,7 @@ import java.util.function.LongSupplier;
  * Cheap, thread safe counters and gauges about the plugin itself. Components record into it ({@link #apiRequest()},
  * {@link #rateLimited()}) or register a gauge that reads their own in-memory state; a reader (the PlaceholderAPI
  * expansion, a proxy placeholder) only ever reads memory: no I/O, no database, no waiting on other threads for more than
- * a few instructions. It holds counts and settings, never player data, addresses, tokens or device identifiers.
+ * a few instructions. It holds counts and settings, plus one yes/no per player (is a device paired), never addresses, tokens or device identifiers.
  */
 public final class PluginStats {
     private static final int WINDOW_SECONDS = 60;
@@ -31,6 +31,7 @@ public final class PluginStats {
     private volatile boolean licensed;
     private volatile IntSupplier devices = () -> 0;
     private volatile java.util.function.ToIntFunction<String> devicesEntitled = e -> 0;
+    private volatile java.util.function.Predicate<String> paired = u -> false;
     private volatile LongSupplier devicesOnline = () -> 0;
     private volatile IntSupplier liveClients = () -> 0;
     private volatile LongSupplier historySamples = () -> 0;
@@ -119,6 +120,16 @@ public final class PluginStats {
      */
     public PluginStats devicesEntitled(java.util.function.ToIntFunction<String> counter) {
         this.devicesEntitled = counter;
+        return this;
+    }
+
+    /** Registers the lookup that says whether a player has a paired device (see {@link #isPaired(String)}).
+     *
+     * @param lookup Answers for a player UUID; must read memory only.
+     * @return This instance, for chaining.
+     */
+    public PluginStats pairedLookup(java.util.function.Predicate<String> lookup) {
+        this.paired = lookup;
         return this;
     }
 
@@ -245,6 +256,19 @@ public final class PluginStats {
             return devicesOnline.getAsLong();
         } catch (RuntimeException e) {
             return 0;
+        }
+    }
+
+    /** Whether the player has at least one paired device. The only per-player value here, and only a yes or no.
+     *
+     * @param playerUuid The player's UUID.
+     * @return True when the player has paired a device; false when not or unknown.
+     */
+    public boolean isPaired(String playerUuid) {
+        try {
+            return playerUuid != null && paired.test(playerUuid);
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 

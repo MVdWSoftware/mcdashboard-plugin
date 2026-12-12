@@ -5,6 +5,7 @@
 package org.mcdashboard.stats;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
@@ -45,6 +46,20 @@ class StatsPlaceholdersTest {
         assertEquals("1m 1s", StatsPlaceholders.resolve(stats, "uptime_formatted"));
         assertEquals("1.2.3", StatsPlaceholders.resolve(stats, "version"));
         for (String p : StatsPlaceholders.PARAMS) assertNotNull(StatsPlaceholders.resolve(stats, p), p);
+    }
+
+    @Test
+    void pairedIsAYesOrNoForThePlayerAsked() {
+        PluginStats stats = new PluginStats(java.time.Clock.systemUTC()).pairedLookup("abc"::equals);
+        assertEquals("true", StatsPlaceholders.resolve(stats, "paired", "abc"));
+        assertEquals("false", StatsPlaceholders.resolve(stats, "paired", "other"));
+        assertEquals("false", StatsPlaceholders.resolve(stats, "Paired", null));
+        assertNull(StatsPlaceholders.resolve(stats, "paired"), "not a server-wide value");
+        assertEquals("false", StatsPlaceholders.resolve(new PluginStats(java.time.Clock.systemUTC()), "paired", "abc"));
+        assertEquals("3", StatsPlaceholders.resolve(stats(new PluginStatsTest.FakeClock()), "devices", "abc"));
+        assertNull(StatsPlaceholders.resolve(stats, "nope", "abc"));
+        assertNull(StatsPlaceholders.resolve(null, "paired", "abc"));
+        assertFalse(new PluginStats(java.time.Clock.systemUTC()).pairedLookup(u -> { throw new IllegalStateException(); }).isPaired("abc"));
     }
 
     @Test

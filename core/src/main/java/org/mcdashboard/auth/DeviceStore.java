@@ -69,6 +69,8 @@ public final class DeviceStore {
     /** How long the previous refresh token stays valid after a rotation, so a response lost on the way does not unpair the device. */
     private static final long ROTATION_GRACE_MS = 30_000;
     private final List<Consumer<Device>> removalListeners = new CopyOnWriteArrayList<>();
+    /** How many devices each player (lower-case UUID) has paired, mirrored here so asking whether a player is paired needs no lock. */
+    private final Map<String, Integer> pairedPlayers = new ConcurrentHashMap<>();
     /** The number of paired devices, readable without taking the store's lock (which is held while it writes the file). */
     private volatile int count;
     private final Path file;
@@ -114,6 +116,7 @@ public final class DeviceStore {
         String id = HexFormat.of().formatHex(raw);
         Device d = new Device(id, playerUuid, playerName, label == null ? "Device" : label, 1, System.currentTimeMillis(), client, null);
         devices.put(id, d);
+        pairedPlayers.merge(key(playerUuid), 1, Integer::sum);
         count = devices.size();
         save();
         return Optional.of(d);
@@ -157,6 +160,20 @@ public final class DeviceStore {
         int n = 0;
         for (String v : reportedEntitlements.values()) if (v.equals(entitlement)) n++;
         return n;
+    }
+
+    /**
+     * Whether the player has at least one paired device. Lock free and in memory: safe on any thread, including the server's main thread.
+     *
+     * @param playerUuid The player's UUID (case ignored).
+     * @return True when a device is paired to the player.
+     */
+    public boolean isPaired(String playerUuid) {
+        return playerUuid != null && pairedPlayers.containsKey(key(playerUuid));
+    }
+
+    private static String key(String playerUuid) {
+        return playerUuid == null ? "" : playerUuid.toLowerCase(java.util.Locale.ROOT);
     }
 
     /**
@@ -244,6 +261,7 @@ public final class DeviceStore {
         seen.remove(id);
         reportedEntitlements.remove(id);
         rotated.remove(id);
+        pairedPlayers.computeIfPresent(key(d.playerUuid()), (k, n) -> n > 1 ? n - 1 : null);
         count = devices.size();
         save();
         for (var l : removalListeners) {
@@ -280,6 +298,7 @@ public final class DeviceStore {
                         ((Number) m.get("created")).longValue(), (String) m.get("client"),
                         parseEntitlement((String) m.get("entitlement")));
                 devices.put(d.id(), d);
+                pairedPlayers.merge(key(d.playerUuid()), 1, Integer::sum);
                 if (d.entitlement() != null) reportedEntitlements.put(d.id(), d.entitlement());
                 if (m.get("seen") instanceof Number n) seen.put(d.id(), n.longValue());
             }

@@ -41,6 +41,22 @@ class McDashboardExpansionTest {
         for (String p : StatsPlaceholders.PARAMS) assertTrue(e.onRequest(null, p) != null, p);
     }
 
+    private static org.bukkit.OfflinePlayer player(java.util.UUID id) {
+        return (org.bukkit.OfflinePlayer) java.lang.reflect.Proxy.newProxyInstance(McDashboardExpansionTest.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.OfflinePlayer.class}, (proxy, method, args) -> method.getName().equals("getUniqueId") ? id : null);
+    }
+
+    @Test
+    void pairedAnswersForThePlayerBeingAsked() {
+        java.util.UUID steve = java.util.UUID.randomUUID();
+        McDashboardExpansion e = expansion(new PluginStats(Clock.systemUTC()).pairedLookup(steve.toString()::equals));
+        org.bukkit.OfflinePlayer paired = player(steve);
+        org.bukkit.OfflinePlayer other = player(java.util.UUID.randomUUID());
+        assertEquals("true", e.onRequest(paired, "paired"));
+        assertEquals("false", e.onRequest(other, "paired"));
+        assertEquals("false", e.onRequest(null, "paired"));
+    }
+
     @Test
     void unknownParametersAreNullAndReadingIsInstant() {
         McDashboardExpansion e = expansion(new PluginStats(Clock.systemUTC()));

@@ -20,6 +20,9 @@ public final class StatsPlaceholders {
             "api_requests_per_minute", "rate_limited", "live_clients", "history_samples", "history_storage", "placeholders",
             "dashboards", "uptime", "uptime_formatted", "version");
 
+    /** Parameters that are about the player being asked, not the server: {@code paired}. They need a player UUID, see {@link #resolve(PluginStats, String, String)}. */
+    public static final List<String> PLAYER_PARAMS = List.of("paired");
+
     private StatsPlaceholders() {
     }
 
@@ -52,6 +55,20 @@ public final class StatsPlaceholders {
             case "version" -> stats.version();
             default -> null;
         };
+    }
+
+    /** The value for a parameter that may be about a player: {@link #PLAYER_PARAMS} ({@code true} or {@code false}, {@code false}
+     * without a player) and everything {@link #resolve(PluginStats, String)} answers.
+     *
+     * @param stats The counters to read.
+     * @param param The parameter name, without the {@code mcdashboard_} prefix.
+     * @param playerUuid The UUID of the player being asked about, or null when there is none.
+     * @return The value as text, or null when the parameter is unknown.
+     */
+    public static String resolve(PluginStats stats, String param, String playerUuid) {
+        if (stats == null || param == null) return null;
+        if ("paired".equals(param.toLowerCase(Locale.ROOT))) return String.valueOf(stats.isPaired(playerUuid));
+        return resolve(stats, param);
     }
 
     /** {@code 3d 4h 5m 6s}: leading zero units are left out, {@code 0s} for none.

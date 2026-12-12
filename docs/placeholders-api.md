@@ -6,7 +6,7 @@ PlaceholderAPI is installed and whether or not the web server is enabled. Use th
 that reads PlaceholderAPI. The expansion stays registered over `/papi reload` and is unregistered when the plugin is disabled.
 
 Every value is a count or a setting kept in memory by the plugin. Reading one never does I/O or a database query, so it is safe on the
-server's main thread. Nothing here exposes a player, an address, a token or a device identifier. A name that is not in the table
+server's main thread. The one value about a player is `%mcdashboard_paired%`, a yes or no for the player it is asked about; nothing here exposes an address, a token or a device identifier. A name that is not in the table
 returns nothing (PlaceholderAPI shows the placeholder text unchanged).
 
 | Placeholder | Meaning | Type | Notes |
@@ -16,6 +16,7 @@ returns nothing (PlaceholderAPI shows the placeholder text unchanged).
 | `%mcdashboard_devices_server%` | Devices that say they use this server's licence | integer | Self-reported by the app, informational only ([security.md](security.md#device-entitlement)). Devices that never reported are in none of the three. |
 | `%mcdashboard_devices_app%` | Devices that say they use the App unlock | integer | Self-reported, as above. |
 | `%mcdashboard_devices_free%` | Devices that say they run the free app | integer | Self-reported, as above. |
+| `%mcdashboard_paired%` | Whether the player being asked about has paired a device with the app | `true` / `false` | The only per-player value: use it in a scoreboard, hologram or chat for that player (`false` without a player, such as in the console). Any plugin that can render placeholders for another player can see it for them, so leave it off boards other players see. Not offered to the app, and not on PowerNukkitX or the proxies. |
 | `%mcdashboard_licensed%` | Whether `license.id` is configured | `true` / `false` | Says nothing about whether the portal accepts the id. |
 | `%mcdashboard_license_state%` | `licensed` when `license.id` is configured, else `free` | text | Config based and never asks the MVdW service. The per-device counts above are the refinement: they are self-reported, so they do not change this value. |
 | `%mcdashboard_api_requests%` | API requests since the plugin started | integer | Every `/v1` request, also the refused ones, also those through the tunnel. |
@@ -50,4 +51,4 @@ free limit is 1 dashboard, so the `player` preset shows it and a second tab (suc
 ## Other platforms
 
 The values come from `org.mcdashboard.stats.PluginStats` in `core/` and are named by `StatsPlaceholders`, so the proxy plugins can answer
-the same names. The Nukkit plugin does not register these yet.
+the same names. The Nukkit plugin does not register these yet, and `%mcdashboard_paired%` is Spigot and Paper only.

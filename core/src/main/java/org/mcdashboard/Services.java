@@ -139,7 +139,7 @@ final class Services {
         history = new HistoryService(clock, defs, historySettings, historyStore(historySettings), log::warning);
         history.start();
         stats.historyStorage(historySettings.storage().type()).placeholders(defs::size)
-                .devicesEntitled(devices::countEntitled)
+                .devicesEntitled(devices::countEntitled).pairedLookup(devices::isPaired)
                 .devices(devices::count, () -> devices.countSeenSince(clock.millis() - PluginStats.ONLINE_MINUTES * 60_000L))
                 .historySamples(history::samplesWritten).dashboards(() -> dashboardCount);
         refreshDashboardCount();

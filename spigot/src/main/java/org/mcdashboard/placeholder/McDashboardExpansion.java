@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /**
  * The plugin's own PlaceholderAPI expansion: {@code %mcdashboard_<param>%}, see docs/placeholders-api.md. PlaceholderAPI calls it on
  * whatever thread asks (often the main thread), so it only reads {@link PluginStats}: in-memory counters and snapshots, no I/O.
- * The values are counts and settings, never about the player who is asking, so the player argument is ignored.
+ * The values are counts and settings; the one exception is {@code %mcdashboard_paired%}, a yes or no for the player being asked about.
  */
 public final class McDashboardExpansion extends PlaceholderExpansion {
     private final Supplier<PluginStats> stats;
@@ -56,6 +56,6 @@ public final class McDashboardExpansion extends PlaceholderExpansion {
 
     @Override
     public String onRequest(OfflinePlayer player, @NotNull String params) {
-        return StatsPlaceholders.resolve(stats.get(), params);
+        return StatsPlaceholders.resolve(stats.get(), params, player == null ? null : player.getUniqueId().toString());
     }
 }
